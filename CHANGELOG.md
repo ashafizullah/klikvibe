@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.25
 
 Remote on the free plan: from anywhere, for one computer.
 

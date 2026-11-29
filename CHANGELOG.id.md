@@ -1,6 +1,6 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.7.25
 
 Remote di paket gratis: dari mana saja, untuk satu komputer.
 
