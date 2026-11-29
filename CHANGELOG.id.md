@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## Unreleased
+
+Remote di paket gratis: dari mana saja, untuk satu komputer.
+
+- Di paket gratis, HP kini bisa menjangkau komputer ini dari mana saja lewat relay, tidak hanya di Wi-Fi yang sama.
+- Git yang mengubah project, mengirim gambar, serta membuka atau menutup terminal dari HP adalah fitur Pro; komputer ini ikut memeriksanya.
+- Komputer kedua di akun gratis memberi tahu hal itu di dialog Remote, dan HP tidak bisa terhubung ke sana.
+
 ## 0.7.24
 
 Notifikasi Claude Code siap untuk simbol putarnya yang berikutnya.

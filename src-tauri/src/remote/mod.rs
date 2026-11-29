@@ -77,6 +77,10 @@ pub struct Status {
     pub linked: bool,
     pub account: Option<String>,
     pub pro: bool,
+    /// The plan lets this computer use the relay (Free too, for one computer).
+    pub relay_allowed: bool,
+    /// Beyond the account's plan (a second computer on Free): phones are refused.
+    pub outside_plan: bool,
     /// Connected to the relay: phones can reach this computer from anywhere.
     pub relay: bool,
     /// The relay's last connection crashed (a bug); it is tried again every minute.
@@ -171,6 +175,15 @@ fn decode_key(psk: &str) -> Option<[u8; 32]> {
 struct AppHost(AppHandle);
 
 impl session::Host for AppHost {
+    /// From the last heartbeat (kept on disk): a Pro account stays Pro on a Wi-Fi without internet.
+    fn pro(&self) -> bool {
+        self.0.state::<Remote>().config.lock().unwrap().pro
+    }
+
+    fn within_plan(&self) -> bool {
+        !self.0.state::<Remote>().config.lock().unwrap().outside_plan
+    }
+
     fn hello(&self) -> Value {
         let os = if cfg!(target_os = "macos") {
             "macos"
@@ -379,6 +392,8 @@ impl Remote {
             linked: c.device_token.is_some(),
             account: c.account,
             pro: c.pro,
+            relay_allowed: c.relay,
+            outside_plan: c.outside_plan,
             relay: self.relay_up.load(Ordering::Relaxed),
             relay_error: self.relay_error.lock().unwrap().clone(),
             phones: c
@@ -440,7 +455,7 @@ impl Remote {
                 tokio::time::sleep(HEARTBEAT).await;
             }
         });
-        // With Pro, phones away from this Wi-Fi reach it through the relay.
+        // When the plan allows it (Free too, for one computer), phones away from this Wi-Fi reach it through the relay.
         let app = self.app().clone();
         let core = self.core().clone();
         let up = self.relay_up.clone();
@@ -448,7 +463,7 @@ impl Remote {
             let me = app.state::<Remote>();
             let token = || {
                 let c = me.config.lock().unwrap();
-                if c.enabled && c.pro { c.device_token.clone() } else { None }
+                if c.enabled && c.relay { c.device_token.clone() } else { None }
             };
             // A phone removed in the app: forgotten now, not at the next heartbeat.
             let revoke = |id: &str| me.forget_phone(id);
@@ -527,6 +542,8 @@ impl Remote {
         c.desktop_id = None;
         c.account = None;
         c.pro = false;
+        c.relay = false;
+        c.outside_plan = false;
         c.phones.clear();
         drop(c);
         self.save();
@@ -542,6 +559,8 @@ impl Remote {
                 let before = c.clone();
                 c.account = hb.account;
                 c.pro = hb.pro;
+                c.relay = hb.relay.unwrap_or(hb.pro);
+                c.outside_plan = !hb.within_plan.unwrap_or(true);
                 c.desktop_id = Some(hb.desktop.id);
                 c.phones.retain(|p| hb.phones.iter().any(|q| q.id == p.id));
                 for p in &mut c.phones {

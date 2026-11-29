@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Remote on the free plan: from anywhere, for one computer.
+
+- On the free plan your phone now reaches this computer from anywhere, through the relay, not only on the same Wi-Fi.
+- Git that changes the project, sending images and opening or closing terminals from the phone are Pro; this computer checks it too.
+- A second computer on a free account says so in the Remote dialog, and phones can't connect to it.
+
 ## 0.7.24
 
 Claude Code's notifications ready for its next spinner.

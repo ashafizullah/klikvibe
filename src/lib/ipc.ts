@@ -120,7 +120,11 @@ export interface RemoteStatus {
   linked: boolean;
   account: string | null;
   pro: boolean;
-  /** Connected to the relay (Pro): phones reach this computer from anywhere. */
+  /** The plan lets this computer use the relay (Free too, for one computer). */
+  relayAllowed: boolean;
+  /** Beyond the account's plan (a second computer on Free): phones are refused. */
+  outsidePlan: boolean;
+  /** Connected to the relay: phones reach this computer from anywhere. */
   relay: boolean;
   /** The relay's last connection crashed (a bug); it is tried again every minute. */
   relayError: string | null;

@@ -51,6 +51,10 @@ const MAX_CHANGES: usize = 300;
 /// The largest JSON message that fits a Noise message.
 const MAX_MESSAGE: usize = super::noise::MAX_PLAINTEXT;
 
+/// What only Pro does from the phone (PROTOCOL.md, "Plans"): Git that changes the project,
+/// images, and opening or closing terminals. Watching and typing stay free.
+const PRO_ONLY: [&str; 8] = ["git.stage", "git.unstage", "git.commit", "git.push", "git.hunk", "term.new", "term.kill", "file.put"];
+
 /// What a session needs from the rest of the app.
 pub trait Host: Send + Sync + 'static {
     /// `name`, `os` and `app` for the `hello` answer.
@@ -83,6 +87,14 @@ pub trait Host: Send + Sync + 'static {
     /// Where `file.put` saves images.
     fn upload_dir(&self) -> PathBuf {
         upload::default_dir()
+    }
+    /// The account is Pro (the server says so in the heartbeat): the PRO_ONLY messages are served.
+    fn pro(&self) -> bool {
+        true
+    }
+    /// This computer is one of the account's plan (Free: its oldest one): phones are served at all.
+    fn within_plan(&self) -> bool {
+        true
     }
 }
 
@@ -222,7 +234,12 @@ impl Session {
     async fn message(&mut self, m: Value) -> bool {
         let req = m.get("req").cloned().unwrap_or(Value::Null);
         let s = |k: &str| m.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
-        match m.get("t").and_then(Value::as_str).unwrap_or_default() {
+        let t = m.get("t").and_then(Value::as_str).unwrap_or_default();
+        // Checked here too, not only on the phone: an older or changed app may still ask.
+        if PRO_ONLY.contains(&t) && !self.host.pro() {
+            return self.send(json!({ "t": "error", "req": req, "code": "PRO_REQUIRED", "message": "This needs KlikVibe Pro" })).await;
+        }
+        match t {
             "projects" => self.projects().await,
             "term.open" => self.open_term(&s("id")).await,
             "term.close" => {
@@ -458,6 +475,12 @@ pub async fn serve(hub: Arc<Hub>, host: Arc<dyn Host>, mut rx: mpsc::Receiver<Ve
         let _ = tx.send(json!({ "t": "error", "message": "Expected hello" }).to_string().into_bytes()).await;
         return;
     }
+    // A computer beyond the account's plan (a second one on Free) serves no phone.
+    if !host.within_plan() {
+        let m = json!({ "t": "error", "code": "PLAN_LIMIT", "message": "This computer is outside your plan: Free connects one computer" });
+        let _ = tx.send(m.to_string().into_bytes()).await;
+        return;
+    }
     let mut events = hub.subscribe();
     let uploads = Uploads::new(host.upload_dir());
     let mut s = Session { hub, host, tx, open: HashMap::new(), opening: Arc::default(), uploads, resized: HashSet::new(), resize_at: None };
@@ -522,6 +545,9 @@ mod tests {
         dir: PathBuf,
         /// The window's view of a terminal, when the test gives one.
         view: Mutex<Option<(String, u64)>>,
+        /// The account is on the free plan / this computer is outside it.
+        free: bool,
+        outside: bool,
     }
 
     impl Default for Fake {
@@ -530,6 +556,8 @@ mod tests {
                 typed: Mutex::default(),
                 acts: Mutex::default(),
                 view: Mutex::default(),
+                free: false,
+                outside: false,
                 dir: std::env::temp_dir().join(format!("klikvibe-remote-test-{}", uuid::Uuid::new_v4())),
             }
         }
@@ -585,6 +613,53 @@ mod tests {
         fn upload_dir(&self) -> PathBuf {
             self.dir.clone()
         }
+        fn pro(&self) -> bool {
+            !self.free
+        }
+        fn within_plan(&self) -> bool {
+            !self.outside
+        }
+    }
+
+    #[tokio::test]
+    async fn the_free_plan_watches_and_types_but_doesnt_change_the_project() {
+        let mut fake = Fake::default();
+        fake.free = true;
+        let host = Arc::new(fake);
+        let (to_desktop, mut from_desktop, _task) = connected(app_hub(), host.clone()).await;
+        let say = |v: Value| to_desktop.send(v.to_string().into_bytes());
+        say(json!({ "t": "git.status", "req": 1, "root": "/app" })).await.unwrap();
+        assert_eq!(next(&mut from_desktop).await["t"], "git.status");
+        for (req, m) in [
+            (2, json!({ "t": "git.commit", "root": "/app", "message": "x" })),
+            (3, json!({ "t": "git.push", "root": "/app" })),
+            (4, json!({ "t": "term.new", "root": "/app" })),
+            (5, json!({ "t": "term.kill", "id": "t1" })),
+        ] {
+            let mut m = m;
+            m["req"] = json!(req);
+            say(m).await.unwrap();
+            let r = next(&mut from_desktop).await;
+            assert_eq!((r["t"].as_str(), r["req"].as_u64(), r["code"].as_str()), (Some("error"), Some(req), Some("PRO_REQUIRED")));
+        }
+        to_desktop.send(chunk(6, "u1", "a.png", 3, 0, b"abc", true)).await.unwrap();
+        assert_eq!(next(&mut from_desktop).await["code"], "PRO_REQUIRED");
+        assert!(host.acts.lock().unwrap().is_empty());
+        assert_eq!(files_in(&host.dir), 0);
+    }
+
+    #[tokio::test]
+    async fn a_computer_outside_the_plan_serves_no_phone() {
+        let mut fake = Fake::default();
+        fake.outside = true;
+        let host = Arc::new(fake);
+        let (to_desktop, rx) = mpsc::channel(16);
+        let (tx, mut from_desktop) = mpsc::channel(64);
+        let task = tokio::spawn(serve(app_hub(), host, rx, tx));
+        to_desktop.send(br#"{"t":"hello","v":1}"#.to_vec()).await.unwrap();
+        let r = next(&mut from_desktop).await;
+        assert_eq!((r["t"].as_str(), r["code"].as_str()), (Some("error"), Some("PLAN_LIMIT")));
+        task.await.unwrap();
     }
 
     /// A session past its hello and first project list.

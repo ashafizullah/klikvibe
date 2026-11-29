@@ -161,6 +161,22 @@ An image from the phone, saved on the computer so the phone can hand its path to
 - At most two uploads may be in progress per connection. The partial files of a connection are deleted when it ends.
 - Files go to `klikvibe-remote` in the computer's temporary folder (private to the user), named `<8 random hex>-<name>` with the name cut to 80 characters of `A-Z a-z 0-9 . _ -`. They are deleted after a week.
 
+## Plans
+
+The server's heartbeat answer says what the account's plan allows this computer (KlikVibe keeps the
+last answer, so a Pro account stays Pro on a Wi-Fi without internet):
+
+- `pro`: the desktop serves `git.stage`, `git.unstage`, `git.commit`, `git.push`, `git.hunk`,
+  `term.new`, `term.kill` and `file.put`. Without it each of them is answered with
+  `{"t":"error","req":…,"code":"PRO_REQUIRED","message":…}`. Watching terminals, typing, `git.status`,
+  `git.diff` and `git.hunks` stay free. The phone app checks this first; the desktop checks again for
+  older or changed apps.
+- `withinPlan`: one of the computers the plan covers (Free: the account's oldest one, Pro: five).
+  Without it the desktop answers `hello` with `{"t":"error","code":"PLAN_LIMIT","message":…}` and
+  hangs up.
+- `relay`: connect to the relay. Older servers send neither field; then `withinPlan` is true and
+  `relay` follows `pro`.
+
 ## Push notifications
 
 When an agent needs the user and the account has Pro, the desktop also asks the server for a push (`POST /v1/desktop/notify`, `Authorization: Device <token>`):

@@ -146,6 +146,12 @@ pub struct Heartbeat {
     pub desktop: Named,
     pub account: Option<String>,
     pub pro: bool,
+    /// One of the computers the account's plan covers (absent from older servers: yes).
+    #[serde(default)]
+    pub within_plan: Option<bool>,
+    /// May use the relay (absent from older servers: as `pro`).
+    #[serde(default)]
+    pub relay: Option<bool>,
     pub phones: Vec<Named>,
 }
 

@@ -115,7 +115,10 @@
         {#if s.addresses.length && s.port}<span class="mono">{s.addresses.map((a) => `${a}:${s.port}`).join(" · ")}</span>{/if}
       </div>
       <p class="note small">{s.pro ? t("remote.anywhere") : t("remote.sameWifi")}</p>
-      {#if s.pro && s.linked}
+      {#if s.outsidePlan}
+        <p class="status failed">{t("remote.outsidePlan")}</p>
+      {/if}
+      {#if s.relayAllowed && s.linked}
         <p class="status" class:connected={s.relay} class:failed={!s.relay && s.relayError}><span class="dot" class:on={s.relay}></span>{s.relay ? t("remote.relayOn") : s.relayError ? t("remote.relayError", { error: s.relayError }) : t("remote.relayOff")}</p>
       {/if}
       <p class="note small">{t("remote.safety")}</p>

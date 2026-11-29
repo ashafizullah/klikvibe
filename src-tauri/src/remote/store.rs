@@ -18,6 +18,11 @@ pub struct Config {
     /// The account's email (or name), shown in the Remote dialog.
     pub account: Option<String>,
     pub pro: bool,
+    /// The server lets this computer use the relay (Free too, for its one computer). Older
+    /// servers don't say; then it follows `pro`.
+    pub relay: bool,
+    /// A computer beyond the account's plan (a second one on Free): it serves no phone.
+    pub outside_plan: bool,
     pub phones: Vec<Phone>,
 }
 
