@@ -39,6 +39,13 @@ const LANGS: Record<string, Lang> = {
   php: { name: "PHP", load: async () => (await import("@codemirror/lang-php")).php() },
   go: { name: "Go", load: async () => (await import("@codemirror/lang-go")).go() },
   java: { name: "Java", load: async () => (await import("@codemirror/lang-java")).java() },
+  dart: {
+    name: "Dart",
+    load: async () => {
+      const [{ StreamLanguage }, { dart }] = await Promise.all([import("@codemirror/language"), import("@codemirror/legacy-modes/mode/clike")]);
+      return StreamLanguage.define(dart);
+    },
+  },
   kt: { name: "Kotlin", load: async () => (await import("@codemirror/lang-java")).java() },
   c: { name: "C", load: async () => (await import("@codemirror/lang-cpp")).cpp() },
   h: { name: "C", load: async () => (await import("@codemirror/lang-cpp")).cpp() },

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Dart files (.dart) open with syntax colours in the editor; before, they showed as plain text.
+
 ## 0.7.25
 
 Remote on the free plan: from anywhere, for one computer.

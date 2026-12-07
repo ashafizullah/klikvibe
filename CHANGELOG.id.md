@@ -1,5 +1,9 @@
 # Catatan perubahan
 
+## Unreleased
+
+- File Dart (.dart) kini tampil berwarna (syntax highlighting) di editor; sebelumnya tampil sebagai teks biasa.
+
 ## 0.7.25
 
 Remote di paket gratis: dari mana saja, untuk satu komputer.
