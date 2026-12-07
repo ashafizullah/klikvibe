@@ -1,6 +1,8 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.7.26
+
+File Dart kini berwarna.
 
 - File Dart (.dart) kini tampil berwarna (syntax highlighting) di editor; sebelumnya tampil sebagai teks biasa.
 

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.26
+
+Dart files in colour.
 
 - Dart files (.dart) open with syntax colours in the editor; before, they showed as plain text.
 
