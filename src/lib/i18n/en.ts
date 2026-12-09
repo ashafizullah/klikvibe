@@ -164,6 +164,7 @@ const en = {
   "diff.split": "Side by side: old on the left, new on the right",
   "diff.unified": "In one column",
   "diff.none": "No changes.",
+  "diff.binary": "Binary file changed: open the file to see it.",
   "diff.openFile": "Open file",
 
   "git.hide": "Hide Git panel",

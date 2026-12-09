@@ -14,6 +14,8 @@
 
   const rows = $derived(parseDiff(tab.text));
   const count = $derived(stats(rows));
+  /** Git has no lines to show for an image or other binary file, only that it changed. */
+  const binary = $derived(/^Binary files /m.test(tab.text));
   const split = $derived(settings.diffView === "split");
   const pairs = $derived(split ? splitDiff(rows) : []);
 
@@ -154,7 +156,7 @@
     {#if tab.loading}
       <p class="empty-note">{t("common.loading")}</p>
     {:else if !rows.length}
-      <p class="empty-note">{t("diff.none")}</p>
+      <p class="empty-note">{binary ? t("diff.binary") : t("diff.none")}</p>
     {/if}
     {#if split}
       {#each pairs as row, i (i)}

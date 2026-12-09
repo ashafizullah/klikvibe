@@ -166,6 +166,7 @@ const id: Record<Key, string> = {
   "diff.split": "Berdampingan: lama di kiri, baru di kanan",
   "diff.unified": "Dalam satu kolom",
   "diff.none": "Tidak ada perubahan.",
+  "diff.binary": "File biner berubah: buka file untuk melihatnya.",
   "diff.openFile": "Buka file",
 
   "git.hide": "Sembunyikan panel Git",

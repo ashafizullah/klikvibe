@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Clicking an image, video, audio file or PDF under Changes opens it as a preview; before, it opened an empty diff that said "No changes".
+
 ## 0.7.26
 
 Dart files in colour.

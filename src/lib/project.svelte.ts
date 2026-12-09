@@ -608,8 +608,10 @@ export class ProjectState {
     await this.readInto(tab);
   }
 
+  /** An image, video, audio or PDF has no text diff (Git only says "Binary files differ"): it opens as a preview. */
   async openDiff(change: Change, preview = false) {
     const path = join(this.root, change.path);
+    if (mediaKind(change.path) && change.kind !== "deleted") return this.openFile(path, false, preview);
     this.markSeen(path);
     const { tab } = this.show(newTab("diff", `diff:${change.path}`, baseName(change.path), path), preview);
     await this.loadDiff(tab, change.path);

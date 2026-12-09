@@ -1,5 +1,9 @@
 # Catatan perubahan
 
+## Unreleased
+
+- Klik gambar, video, audio atau PDF di Changes kini membukanya sebagai preview; sebelumnya terbuka diff kosong bertuliskan "Tidak ada perubahan".
+
 ## 0.7.26
 
 File Dart kini berwarna.
