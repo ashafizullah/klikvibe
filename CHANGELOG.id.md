@@ -1,6 +1,8 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.7.27
+
+Gambar terbuka dari Changes.
 
 - Klik gambar, video, audio atau PDF di Changes kini membukanya sebagai preview; sebelumnya terbuka diff kosong bertuliskan "Tidak ada perubahan".
 
