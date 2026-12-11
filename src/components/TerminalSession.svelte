@@ -351,7 +351,7 @@
       if (isMac && e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "c") {
         if (e.type === "keydown") {
           e.preventDefault();
-          if (xterm.hasSelection()) navigator.clipboard.writeText(xterm.getSelection()).catch(() => {});
+          if (xterm.hasSelection()) ipc.setClipboardText(xterm.getSelection()).catch(() => {});
         }
         return false;
       }
@@ -363,7 +363,7 @@
         if (key === "c" && (e.shiftKey || xterm.hasSelection())) {
           if (e.type === "keydown") {
             e.preventDefault();
-            if (xterm.hasSelection()) navigator.clipboard.writeText(xterm.getSelection()).catch(() => {});
+            if (xterm.hasSelection()) ipc.setClipboardText(xterm.getSelection()).catch(() => {});
             if (!e.shiftKey) xterm.clearSelection();
           }
           return false;

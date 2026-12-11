@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Copy (paths, hashes, editor and terminal selections) no longer sometimes fails with "The request is not allowed by the user agent or the platform"; it now goes through the system clipboard directly.
+
 ## 0.7.27
 
 Images open from Changes.

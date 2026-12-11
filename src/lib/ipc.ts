@@ -192,6 +192,7 @@ export const ipc = {
   deleteEntry: (path: string) => invoke<void>("delete_entry", { path }),
   openExternally: (path: string) => invoke<void>("open_externally", { path }),
   clipboardText: () => invoke<string>("clipboard_text"),
+  setClipboardText: (text: string) => invoke<void>("clipboard_set_text", { text }),
 
   gitStatus: (root: string) => invoke<GitStatus>("git_status", { root }),
   gitLog: (root: string, all: boolean, limit = 200) => invoke<Commit[]>("git_log", { root, limit, all }),

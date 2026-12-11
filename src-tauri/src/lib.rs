@@ -157,6 +157,7 @@ pub fn run() {
             commands::write_file,
             commands::open_externally,
             commands::clipboard_text,
+            commands::clipboard_set_text,
             commands::mcp_start,
             commands::mcp_stop,
             commands::mcp_link,

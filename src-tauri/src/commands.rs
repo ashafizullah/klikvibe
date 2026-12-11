@@ -633,6 +633,24 @@ pub async fn clipboard_text() -> AppResult<String> {
     .await
 }
 
+/// Puts text on the clipboard. The web view's navigator.clipboard refuses
+/// ("not allowed by the user agent") when the window isn't focused or the call
+/// comes too long after the click, so copying goes through here.
+#[tauri::command]
+pub async fn clipboard_set_text(text: String) -> AppResult<()> {
+    blocking(move || {
+        // Kept for the app's life: on Linux the copied text is served by this
+        // instance and would be gone once it's dropped.
+        static CLIPBOARD: std::sync::Mutex<Option<arboard::Clipboard>> = std::sync::Mutex::new(None);
+        let mut slot = CLIPBOARD.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.is_none() {
+            *slot = Some(arboard::Clipboard::new().map_err(|e| AppError::msg(e.to_string()))?);
+        }
+        slot.as_mut().unwrap().set_text(text).map_err(|e| AppError::msg(e.to_string()))
+    })
+    .await
+}
+
 // ---- MCP ----
 
 #[tauri::command]

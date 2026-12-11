@@ -2,7 +2,7 @@
 // menu, and small helpers (copy, reveal).
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { t } from "./i18n/index.svelte";
-import { errorText } from "./ipc";
+import { errorText, ipc } from "./ipc";
 
 export interface Toast {
   id: number;
@@ -117,7 +117,7 @@ export function reveal(path: string) {
 /** Copies text; `quiet` skips the "Copied" notice (for Copy and Cut in the editor). */
 export async function copyText(text: string, quiet = false) {
   try {
-    await navigator.clipboard.writeText(text);
+    await ipc.setClipboardText(text);
     if (!quiet) toast(t("common.copied"), "ok", undefined, 1800);
   } catch (e) {
     toast(errorText(e), "error");
