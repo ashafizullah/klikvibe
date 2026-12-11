@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.28
+
+Copy that always works.
 
 - Copy (paths, hashes, editor and terminal selections) no longer sometimes fails with "The request is not allowed by the user agent or the platform"; it now goes through the system clipboard directly.
 

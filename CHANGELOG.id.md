@@ -1,6 +1,8 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.7.28
+
+Copy yang selalu berhasil.
 
 - Copy (path, hash, teks yang dipilih di editor dan terminal) tidak lagi kadang gagal dengan "The request is not allowed by the user agent or the platform"; kini langsung lewat clipboard sistem.
 
