@@ -120,6 +120,9 @@ const en = {
   "media.video": "Video",
   "media.audio": "Audio",
   "media.pdf": "PDF",
+  "media.errorGit": "This file couldn't be shown here.",
+  "media.deleted": "Deleted: this is how it was in the last commit.",
+  "media.deletedInCommit": "Deleted in this commit: this is how it was before.",
 
   "menu.open": "Open",
   "menu.expand": "Expand",

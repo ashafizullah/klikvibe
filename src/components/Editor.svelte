@@ -249,6 +249,15 @@
       {#key tab.id}
         <PreviewView {tab} />
       {/key}
+    {:else if tab.media && tab.blob}
+      {#if tab.note}
+        <div class="banner"><Icon name="trash" size={14} /><span>{tab.note}</span></div>
+      {/if}
+      {#key tab.id}
+        <MediaView {tab} />
+      {/key}
+    {:else if tab.loading && tab.media}
+      <p class="empty-note">{t("common.loading")}</p>
     {:else}
       {#key tab.id}
         <DiffView {tab} />

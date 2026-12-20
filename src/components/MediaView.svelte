@@ -6,9 +6,9 @@
   import { t } from "../lib/i18n/index.svelte";
   import Icon from "./Icon.svelte";
 
-  let { tab, onopen }: { tab: Tab; onopen: () => void } = $props();
+  let { tab, onopen }: { tab: Tab; onopen?: () => void } = $props();
 
-  const src = $derived(mediaUrl(tab.path, tab.revision));
+  const src = $derived(tab.blob ?? mediaUrl(tab.path, tab.revision));
   let failed = $state(false);
   let actual = $state(false);
   let size = $state<{ w: number; h: number } | null>(null);
@@ -29,8 +29,8 @@
   {#if failed}
     <div class="notice">
       <Icon name={tab.media ?? "file"} size={28} stroke={1.5} />
-      <p>{t("media.error")}</p>
-      <button class="btn small" onclick={onopen}><Icon name="external" size={13} />{t("media.openExternally")}</button>
+      <p>{onopen ? t("media.error") : t("media.errorGit")}</p>
+      {#if onopen}<button class="btn small" onclick={onopen}><Icon name="external" size={13} />{t("media.openExternally")}</button>{/if}
     </div>
   {:else if tab.media === "image"}
     <button class="stage checker" class:actual onclick={() => (actual = !actual)} title={actual ? t("media.fit") : t("media.actualSize")}>

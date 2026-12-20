@@ -155,8 +155,10 @@
   <div class="rows" bind:this={rowsEl} oncontextmenu={menu} role="presentation">
     {#if tab.loading}
       <p class="empty-note">{t("common.loading")}</p>
+    {:else if binary}
+      <p class="empty-note">{t("diff.binary")}</p>
     {:else if !rows.length}
-      <p class="empty-note">{binary ? t("diff.binary") : t("diff.none")}</p>
+      <p class="empty-note">{t("diff.none")}</p>
     {/if}
     {#if split}
       {#each pairs as row, i (i)}

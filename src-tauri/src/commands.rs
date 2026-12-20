@@ -287,6 +287,21 @@ pub async fn git_commit_files(projects: State<'_, Projects>, root: String, hash:
     blocking(move || git::commit_files(&root, &hash)).await
 }
 
+/// A file's bytes from a commit (see git::blob), sent as raw bytes rather than JSON.
+#[tauri::command]
+pub async fn git_blob(
+    projects: State<'_, Projects>,
+    root: String,
+    hash: Option<String>,
+    before: bool,
+    path: String,
+) -> AppResult<tauri::ipc::Response> {
+    let root = root_of(&projects, &root)?;
+    let path = relative(&path)?.to_string();
+    let bytes = blocking(move || git::blob(&root, hash.as_deref(), before, &path)).await?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 #[tauri::command]
 pub async fn git_commit_file_diff(
     projects: State<'_, Projects>,

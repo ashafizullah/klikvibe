@@ -1,5 +1,11 @@
 # Catatan perubahan
 
+## Unreleased
+
+- Gambar (atau video, audio, PDF) yang dihapus di Changes kini tampil seperti di commit terakhir, bukan baris "Binary files differ" dari Git.
+- Gambar dalam commit di History juga terbuka sebagai preview; yang dihapus tampil seperti sebelum commit itu.
+- File biner lain (misalnya .zip) kini bertuliskan "File biner berubah", bukan hanya baris header Git.
+
 ## 0.7.28
 
 Copy yang selalu berhasil.

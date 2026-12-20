@@ -414,6 +414,32 @@ pub fn commit_file_diff(root: &Path, hash: &str, path: &str, from: Option<&str>)
     run_capped(&top, &args)
 }
 
+/// Largest file read out of Git for a preview.
+const MAX_BLOB: u64 = 256 * 1024 * 1024;
+
+/// A file's bytes as a commit has it, for a preview of a deleted or committed image.
+/// Without `hash`, the last commit's copy of `path` (from the project folder); with it,
+/// `path` from the repository's top in that commit, or in its parent when `before`.
+pub fn blob(root: &Path, hash: Option<&str>, before: bool, path: &str) -> AppResult<Vec<u8>> {
+    let spec = match hash {
+        None => format!("HEAD:./{path}"),
+        Some(hash) => {
+            check_hash(hash)?;
+            let rev = if before { base_of(root, hash) } else { hash.to_string() };
+            format!("{rev}:{path}")
+        }
+    };
+    let size: u64 = run(root, &["cat-file", "-s", &spec])?.trim().parse().map_err(|_| AppError::msg("Not found in Git"))?;
+    if size > MAX_BLOB {
+        return Err(AppError::msg("Too large to preview"));
+    }
+    let out = git(root).args(["cat-file", "blob", &spec]).output()?;
+    if !out.status.success() {
+        return Err(AppError::msg(String::from_utf8_lossy(&out.stderr).trim().to_string()));
+    }
+    Ok(out.stdout)
+}
+
 /// Commits what is staged; with `all`, stages everything first.
 pub fn commit(root: &Path, message: &str, all: bool) -> AppResult<String> {
     if message.trim().is_empty() {
@@ -968,6 +994,30 @@ pub fn init(root: &Path) -> AppResult<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blob_of_a_deleted_image() {
+        let top = std::env::temp_dir().join(format!("klikvibe-blob-{}", uuid::Uuid::new_v4()));
+        let dir = top.join("app");
+        std::fs::create_dir_all(dir.join("public")).unwrap();
+        run(&top, &["init", "-q"]).unwrap();
+        run(&top, &["config", "user.email", "test@example.com"]).unwrap();
+        run(&top, &["config", "user.name", "Test"]).unwrap();
+        let png = b"\x89PNG\r\n\x1a\n\0\xff";
+        std::fs::write(dir.join("public/og.png"), png).unwrap();
+        run(&top, &["add", "."]).unwrap();
+        run(&top, &["commit", "-qm", "add"]).unwrap();
+        std::fs::remove_file(dir.join("public/og.png")).unwrap();
+        // From the project folder (inside the repository), the last commit's copy.
+        assert_eq!(blob(&dir, None, false, "public/og.png").unwrap(), png);
+        run(&top, &["commit", "-qam", "remove"]).unwrap();
+        let head = run(&top, &["rev-parse", "HEAD"]).unwrap().trim().to_string();
+        // In a commit (paths from the top), a deleted file as it was before.
+        assert_eq!(blob(&dir, Some(&head), true, "app/public/og.png").unwrap(), png);
+        assert!(blob(&dir, Some(&head), false, "app/public/og.png").is_err());
+        assert!(blob(&dir, Some("not-a-hash"), false, "x.png").is_err());
+        std::fs::remove_dir_all(top).unwrap();
+    }
 
     #[test]
     fn parses_status() {

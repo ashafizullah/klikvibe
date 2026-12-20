@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A deleted image (or video, audio file, PDF) under Changes now shows as it was in the last commit, instead of Git's "Binary files differ" lines.
+- Images in a commit under History open as a preview too; a deleted one shows as it was before the commit.
+- Other binary files (a .zip, say) say "Binary file changed" instead of showing only Git's header lines.
+
 ## 0.7.28
 
 Copy that always works.

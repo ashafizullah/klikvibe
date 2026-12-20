@@ -16,6 +16,18 @@ export function mediaKind(path: string): MediaKind | null {
   return dot < 0 ? null : (KINDS[path.slice(dot + 1).toLowerCase()] ?? null);
 }
 
+/** The media type of a file's bytes, for one shown from Git (src-tauri/src/media.rs has the full list). */
+export function mimeOf(path: string): string {
+  const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
+  return MIMES[ext] ?? "";
+}
+const MIMES: Record<string, string> = {
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif", bmp: "image/bmp", ico: "image/x-icon", svg: "image/svg+xml",
+  mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime", ogv: "video/ogg",
+  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac", flac: "audio/flac",
+  pdf: "application/pdf",
+};
+
 /** Text files that also have a preview; they open as a preview with a way to the source. */
 export const hasSource = (path: string) => path.toLowerCase().endsWith(".svg");
 

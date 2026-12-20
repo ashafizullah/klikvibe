@@ -122,6 +122,9 @@ const id: Record<Key, string> = {
   "media.video": "Video",
   "media.audio": "Audio",
   "media.pdf": "PDF",
+  "media.errorGit": "File ini tidak bisa ditampilkan di sini.",
+  "media.deleted": "Dihapus: ini isinya di commit terakhir.",
+  "media.deletedInCommit": "Dihapus di commit ini: ini isinya sebelum dihapus.",
 
   "menu.open": "Buka",
   "menu.expand": "Buka folder",

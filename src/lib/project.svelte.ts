@@ -8,7 +8,7 @@ import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import type { EditorView } from "@codemirror/view";
 import { errorText, ipc, type Change, type Checkpoint, type Commit, type CommitFile, type Entry, type FsChanged, type GitStatus, type HunkAction, type Project } from "./ipc";
 import { baseName, dirName, join, relative } from "./paths";
-import { mediaKind, type MediaKind } from "./media";
+import { mediaKind, mimeOf, type MediaKind } from "./media";
 import { forgeName, isMergeRequest, newRequestUrl, parseRemote, type Remote } from "./forge";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { t } from "./i18n/index.svelte";
@@ -44,6 +44,10 @@ export interface Tab {
   loading: boolean;
   /** Shown as a preview (image, video, audio, PDF) instead of as text. */
   media: MediaKind | null;
+  /** For media from Git (a deleted file, or one in a commit): an object URL of its bytes, shown instead of the file on disk. */
+  blob?: string;
+  /** Shown above such a preview: why it isn't the file on disk. */
+  note?: string;
   /** Opened with a single click: the next file opened that way takes its place, until it is
    *  edited, saved or double-clicked (VS Code's preview tabs; settings.previewTabs). */
   preview: boolean;
@@ -512,6 +516,8 @@ export class ProjectState {
     tab.preview = preview;
     const old = preview ? this.tabs.findIndex((t) => t.preview && !isDirty(t)) : -1;
     if (old >= 0) {
+      const gone = this.tabs[old].blob;
+      if (gone) URL.revokeObjectURL(gone);
       this.tabs[old] = tab;
       return { tab: this.tabs[old], fresh: true };
     }
@@ -613,7 +619,12 @@ export class ProjectState {
     const path = join(this.root, change.path);
     if (mediaKind(change.path) && change.kind !== "deleted") return this.openFile(path, false, preview);
     this.markSeen(path);
-    const { tab } = this.show(newTab("diff", `diff:${change.path}`, baseName(change.path), path), preview);
+    const { tab, fresh } = this.show(newTab("diff", `diff:${change.path}`, baseName(change.path), path), preview);
+    // A deleted image is gone from disk: it shows as the last commit has it.
+    if (mediaKind(change.path)) {
+      if (fresh) await this.loadBlob(tab, null, false, change.path, t("media.deleted"));
+      return;
+    }
     await this.loadDiff(tab, change.path);
   }
 
@@ -622,6 +633,23 @@ export class ProjectState {
       tab.text = await ipc.gitDiff(this.root, rel);
       tab.revision++;
     } catch (e) {
+      toast(errorText(e), "error");
+    } finally {
+      tab.loading = false;
+    }
+  }
+
+  /** Loads media out of Git into a preview tab (see Tab.blob). */
+  private async loadBlob(tab: Tab, hash: string | null, before: boolean, rel: string, note?: string) {
+    tab.media = mediaKind(rel);
+    tab.note = note;
+    try {
+      const bytes = await ipc.gitBlob(this.root, hash, before, rel);
+      tab.blob = URL.createObjectURL(new Blob([bytes], { type: mimeOf(rel) }));
+      tab.revision++;
+    } catch (e) {
+      tab.media = null;
+      tab.text = "";
       toast(errorText(e), "error");
     } finally {
       tab.loading = false;
@@ -672,6 +700,11 @@ export class ProjectState {
     const id = `commitfile:${commit.hash}:${file.path}`;
     const { tab, fresh } = this.show(newTab("commitFile", id, `${baseName(file.path)} @ ${commit.short}`, join(this.root, file.local)), preview);
     if (!fresh) return;
+    // An image in a commit shows as the commit has it; a deleted one, as it was before.
+    if (mediaKind(file.path)) {
+      const deleted = file.kind === "deleted";
+      return this.loadBlob(tab, commit.hash, deleted, file.path, deleted ? t("media.deletedInCommit") : undefined);
+    }
     try {
       tab.text = await ipc.gitCommitFileDiff(this.root, commit.hash, file.path, file.from);
       tab.revision++;
@@ -691,6 +724,7 @@ export class ProjectState {
     if (i < 0) return;
     id = tab.id;
     this.tabs.splice(i, 1);
+    if (tab.blob) URL.revokeObjectURL(tab.blob);
     if (this.active === id) this.active = this.tabs[Math.min(i, this.tabs.length - 1)]?.id ?? null;
   }
 
@@ -700,6 +734,7 @@ export class ProjectState {
     const dirty = this.tabs.filter((tb) => closing.has(tb.id) && isDirty(tb));
     if (dirty.length && !(await confirmDiscard(dirty))) return;
     const at = this.tabs.findIndex((tb) => tb.id === this.active);
+    for (const tb of this.tabs) if (closing.has(tb.id) && tb.blob) URL.revokeObjectURL(tb.blob);
     this.tabs = this.tabs.filter((tb) => !closing.has(tb.id));
     if (this.active && closing.has(this.active)) {
       this.active = keep && this.tabs.some((tb) => tb.id === keep) ? keep : (this.tabs[Math.min(at, this.tabs.length - 1)]?.id ?? null);
@@ -762,7 +797,7 @@ export class ProjectState {
         tab.revision++;
       } else if (tab.kind === "file") {
         this.syncFromDisk(tab);
-      } else if (tab.kind === "diff") {
+      } else if (tab.kind === "diff" && !tab.blob) {
         const rel = relative(this.root, tab.path);
         if (rel) this.loadDiff(tab, rel);
       }

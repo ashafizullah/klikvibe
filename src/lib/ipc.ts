@@ -200,6 +200,8 @@ export const ipc = {
   gitShow: (root: string, hash: string) => invoke<string>("git_show", { root, hash }),
   gitCommitFiles: (root: string, hash: string) => invoke<CommitFile[]>("git_commit_files", { root, hash }),
   gitCommitFileDiff: (root: string, hash: string, path: string, from: string | null) => invoke<string>("git_commit_file_diff", { root, hash, path, from }),
+  /** A file as a commit has it (see git::blob in git.rs). */
+  gitBlob: (root: string, hash: string | null, before: boolean, path: string) => invoke<ArrayBuffer>("git_blob", { root, hash, before, path }),
   /** `all`: stage everything first; otherwise only what is staged is committed. */
   gitCommit: (root: string, message: string, all: boolean) => invoke<string>("git_commit", { root, message, all }),
   gitStage: (root: string, paths: string[]) => invoke<void>("git_stage", { root, paths }),
