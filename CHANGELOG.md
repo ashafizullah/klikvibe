@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.29
+
+Deleted images show again.
 
 - A deleted image (or video, audio file, PDF) under Changes now shows as it was in the last commit, instead of Git's "Binary files differ" lines.
 - Images in a commit under History open as a preview too; a deleted one shows as it was before the commit.

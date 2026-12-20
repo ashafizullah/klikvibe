@@ -1,6 +1,8 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.7.29
+
+Gambar yang dihapus tampil lagi.
 
 - Gambar (atau video, audio, PDF) yang dihapus di Changes kini tampil seperti di commit terakhir, bukan baris "Binary files differ" dari Git.
 - Gambar dalam commit di History juga terbuka sebagai preview; yang dihapus tampil seperti sebelum commit itu.
