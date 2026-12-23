@@ -1,6 +1,8 @@
 # Catatan perubahan
 
-## Unreleased
+## 0.7.30
+
+Menutup bertanya dulu, dan yang tertutup bisa dibuka lagi.
 
 - Klik tengah tab terminal untuk menutupnya, seperti tab file dan project.
 - Menutup terminal kini bertanya dulu jika ada agen atau perintah yang berjalan di dalamnya; terminal yang diam langsung tertutup.

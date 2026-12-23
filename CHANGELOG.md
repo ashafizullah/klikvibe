@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.30
+
+Closing asks first, and reopening brings it back.
 
 - Middle-click a terminal tab to close it, as with file and project tabs.
 - Closing a terminal asks first when an agent or a command is running in it; an idle one closes right away.
