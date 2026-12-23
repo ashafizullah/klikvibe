@@ -4,7 +4,8 @@
 
 - Middle-click a terminal tab to close it, as with file and project tabs.
 - Closing a terminal asks first when an agent or a command is running in it; an idle one closes right away.
-- `⌘⇧T` / `Ctrl+Shift+T` reopens the last closed tab or terminal, in its place. A terminal comes back with its earlier output, and its agent in its last conversation when the agent can resume.
+- `⌘⇧T` / `Ctrl+Shift+T` reopens the last closed tab or terminal, in its place. A terminal comes back with its earlier output.
+- Terminals that come back (after a restart, or reopened) no longer start their agent with `--continue` on their own: the agent's command is typed, and you press Enter, or add which conversation to resume. Two terminals with the same agent used to end up in the same conversation.
 - Remote (Pro): "Hide project names in phone notifications" in the Remote dialog, so a notification's title, which passes through the KlikVibe server and Apple or Google, names only the agent.
 - SECURITY.md now describes Remote: what is end-to-end encrypted, and what the server can still see.
 

@@ -4,7 +4,8 @@
 
 - Klik tengah tab terminal untuk menutupnya, seperti tab file dan project.
 - Menutup terminal kini bertanya dulu jika ada agen atau perintah yang berjalan di dalamnya; terminal yang diam langsung tertutup.
-- `⌘⇧T` / `Ctrl+Shift+T` membuka lagi tab atau terminal yang terakhir ditutup, di tempatnya semula. Terminal kembali dengan output sebelumnya, dan agennya melanjutkan percakapan terakhir jika agen itu mendukungnya.
+- `⌘⇧T` / `Ctrl+Shift+T` membuka lagi tab atau terminal yang terakhir ditutup, di tempatnya semula. Terminal kembali dengan output sebelumnya.
+- Terminal yang kembali (setelah KlikVibe dibuka ulang, atau dibuka lagi) tidak lagi menjalankan agennya dengan `--continue` secara otomatis: perintah agennya hanya diketik, lalu kamu tekan Enter, atau tambahkan percakapan mana yang ingin dilanjutkan. Sebelumnya dua terminal dengan agen yang sama bisa masuk ke percakapan yang sama.
 - Remote (Pro): "Sembunyikan nama project di notifikasi HP" di dialog Remote, supaya judul notifikasi, yang lewat server KlikVibe dan Apple atau Google, hanya menyebut agennya.
 - SECURITY.md kini menjelaskan Remote: apa yang terenkripsi end-to-end, dan apa yang masih bisa dilihat server.
 

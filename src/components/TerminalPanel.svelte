@@ -58,15 +58,13 @@
   const HISTORY_LINES = 300;
 
   /** A saved terminal as a new shell, with its old output above. */
-  function revive(x: SavedShell, resume = true): Shell {
+  function revive(x: SavedShell): Shell {
     const s = shell();
     s.name = x.name;
     s.history = x.history || undefined;
-    // An agent that was running starts again in its last conversation; one
-    // that can't resume (or `resume` is off) is only typed, for the user to start.
-    const a = x.agent ? AGENTS.find((d) => d.id === x.agent) : undefined;
-    if (a?.resume && resume) s.run = a.resume;
-    else if (a) s.prefill = a.resume ?? a.command;
+    // The agent that was running is only typed, never started: which conversation to go on with
+    // is the user's choice (two terminals may have run the same agent).
+    s.prefill = AGENTS.find((d) => d.id === x.agent)?.command;
     return s;
   }
 
@@ -206,10 +204,9 @@
 
   const agentId = (s: Shell) => (isAgent(s) ? (AGENTS.find((a) => a.label === s.auto)?.id ?? null) : null);
 
-  /** A closed terminal comes back in its place (Mod+Shift+T), its agent in its last conversation. */
+  /** A closed terminal comes back in its place (Mod+Shift+T). */
   function reopen(saved: SavedShell, at: number) {
-    // Another terminal runs the same agent: "the last conversation" may be that one's, so it is only typed.
-    const s = revive(saved, !shells.some((x) => !x.exited && agentId(x) === saved.agent));
+    const s = revive(saved);
     shells.splice(Math.min(at, shells.length), 0, s);
     if (!settings.showTerminal) {
       settings.showTerminal = true;
