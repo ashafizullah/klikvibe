@@ -81,6 +81,8 @@ pub struct Status {
     pub relay_allowed: bool,
     /// Beyond the account's plan (a second computer on Free): phones are refused.
     pub outside_plan: bool,
+    /// Push notifications leave the project's name out.
+    pub hide_project: bool,
     /// Connected to the relay: phones can reach this computer from anywhere.
     pub relay: bool,
     /// The relay's last connection crashed (a bug); it is tried again every minute.
@@ -394,6 +396,7 @@ impl Remote {
             pro: c.pro,
             relay_allowed: c.relay,
             outside_plan: c.outside_plan,
+            hide_project: c.hide_project,
             relay: self.relay_up.load(Ordering::Relaxed),
             relay_error: self.relay_error.lock().unwrap().clone(),
             phones: c
@@ -432,6 +435,13 @@ impl Remote {
         }
         self.changed();
         Ok(self.status())
+    }
+
+    /// Whether push notifications leave the project's name out.
+    pub fn set_hide_project(&self, on: bool) -> Status {
+        self.config.lock().unwrap().hide_project = on;
+        self.save();
+        self.status()
     }
 
     /// Listens on the LAN, and keeps statuses and the account in sync while on. Called with `life` held.
@@ -759,18 +769,18 @@ impl Remote {
     }
 
     /// An agent needs the user: the connected phones are told (end-to-end encrypted), and the
-    /// account's phones get a push (Pro). The push carries only the title (agent and project) and
-    /// which terminal it is (so tapping it opens that one), never what the agent said: it passes
+    /// account's phones get a push (Pro). The push carries only the title (agent and project, or
+    /// the agent alone when the user hides project names) and which terminal it is (so tapping it opens that one), never what the agent said: it passes
     /// through the KlikVibe server, Apple and Google.
     /// `kind` (waiting, message, bell) lets the server say what happened in the phone's language.
     pub fn attention(&self, root: &str, term: &str, title: &str, body: &str, kind: Option<&str>) {
         self.hub.attention(root, term, title, body);
-        let (token, pro, enabled) = {
+        let (token, pro, enabled, hide) = {
             let c = self.config.lock().unwrap();
-            (c.device_token.clone(), c.pro, c.enabled)
+            (c.device_token.clone(), c.pro, c.enabled, c.hide_project)
         };
         if let (Some(token), true, true) = (token, pro, enabled) {
-            let (title, term, agent) = (title.to_string(), term.to_string(), self.hub.agent_of(term));
+            let (title, term, agent) = (push_title(title, hide).to_string(), term.to_string(), self.hub.agent_of(term));
             let kind = kind.filter(|k| ["waiting", "message", "bell"].contains(k)).map(str::to_string);
             tauri::async_runtime::spawn(async move {
                 let _ = cloud::notify(&token, &title, &term, agent.as_deref(), kind.as_deref()).await;
@@ -779,7 +789,12 @@ impl Remote {
     }
 }
 
-/// A new phone key from the operating system's random generator.
+/// A push's title. The window writes it as "Claude Code · project" (TerminalSession.svelte); with
+/// `hide` only the part before the project is sent.
+fn push_title(title: &str, hide: bool) -> &str {
+    if hide { title.split(" · ").next().unwrap_or(title) } else { title }
+}
+
 /// The pairing check code (PROTOCOL.md, "Pairing"): from the QR code's key and the id of the phone
 /// that claimed it. Someone else who saw the QR code and claimed it first gets another code than
 /// the one the user's phone shows (which shows none: its claim failed).
@@ -790,6 +805,7 @@ pub fn pair_check(psk: &[u8; 32], phone_id: &str) -> String {
     format!("{:03} {:03}", n / 1000, n % 1000)
 }
 
+/// A new phone key from the operating system's random generator.
 fn random_key() -> Result<[u8; 32], String> {
     let mut k = [0u8; 32];
     getrandom::fill(&mut k).map_err(|e| e.to_string())?;
@@ -812,6 +828,14 @@ mod tests {
         let phone = "6f0b0c2e-8f43-4a0e-9b7c-0d6a1f3a2b11";
         assert_eq!(pair_check(&[9u8; 32], phone), "337 965");
         assert_ne!(pair_check(&[9u8; 32], "00000000-0000-4000-8000-000000000000"), "337 965");
+    }
+
+    #[test]
+    fn a_push_can_leave_the_project_out() {
+        assert_eq!(push_title("Claude Code · app", false), "Claude Code · app");
+        assert_eq!(push_title("Claude Code · app", true), "Claude Code");
+        // A project's own name may hold the separator.
+        assert_eq!(push_title("Terminal · client · app", true), "Terminal");
     }
 
     #[test]

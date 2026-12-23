@@ -570,6 +570,12 @@ pub async fn remote_set_enabled(remote: State<'_, Remote>, on: bool) -> AppResul
     remote.set_enabled(on).await.map_err(AppError::msg)
 }
 
+/// Push notifications leave the project's name out (or not).
+#[tauri::command]
+pub fn remote_set_hide_project(remote: State<'_, Remote>, on: bool) -> remote::Status {
+    remote.set_hide_project(on)
+}
+
 #[tauri::command]
 pub async fn remote_pair_start(remote: State<'_, Remote>) -> AppResult<remote::Status> {
     remote.pair_start().await.map_err(AppError::msg)

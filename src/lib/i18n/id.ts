@@ -370,6 +370,8 @@ const id: Record<Key, string> = {
   "remote.confirmCheck": "Izinkan hanya jika HP-mu menampilkan kode ini. Jika tidak ada kode atau kodenya berbeda, pilih Jangan izinkan:",
   "remote.allow": "Izinkan",
   "remote.deny": "Jangan izinkan",
+  "remote.hideProject": "Sembunyikan nama project di notifikasi HP",
+  "remote.hideProjectNote": "Judul notifikasi lewat server KlikVibe dan Apple atau Google. Jika aktif, judulnya hanya menyebut agennya.",
   "remote.safety": "Hanya HP yang kamu tambahkan yang bisa terhubung. Semua data antara HP dan komputer ini terenkripsi end-to-end; server KlikVibe tidak pernah melihat kode atau terminalmu.",
   "remote.getApp": "Dapatkan aplikasi KlikVibe Remote",
   "remote.unlink": "Putuskan dari akun",

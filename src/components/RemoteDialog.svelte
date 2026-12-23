@@ -121,6 +121,18 @@
       {#if s.relayAllowed && s.linked}
         <p class="status" class:connected={s.relay} class:failed={!s.relay && s.relayError}><span class="dot" class:on={s.relay}></span>{s.relay ? t("remote.relayOn") : s.relayError ? t("remote.relayError", { error: s.relayError }) : t("remote.relayOff")}</p>
       {/if}
+      {#if s.pro && s.linked}
+        <label class="toggle">
+          <input type="checkbox" checked={s.hideProject} disabled={remote.busy} onchange={async (e) => {
+              const box = e.currentTarget;
+              const on = box.checked;
+              await remoteAction(() => ipc.remoteSetHideProject(on));
+              box.checked = remote.status?.hideProject ?? false;
+            }} />
+          {t("remote.hideProject")}
+        </label>
+        <p class="note small">{t("remote.hideProjectNote")}</p>
+      {/if}
       <p class="note small">{t("remote.safety")}</p>
       <div class="foot">
         <button class="link" onclick={() => openUrl(LANDING)}>{t("remote.getApp")}</button>

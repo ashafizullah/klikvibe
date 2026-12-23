@@ -23,6 +23,9 @@ pub struct Config {
     pub relay: bool,
     /// A computer beyond the account's plan (a second one on Free): it serves no phone.
     pub outside_plan: bool,
+    /// Push notifications leave the project's name out: their title passes through the KlikVibe
+    /// server, Apple and Google.
+    pub hide_project: bool,
     pub phones: Vec<Phone>,
 }
 

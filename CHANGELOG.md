@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Remote (Pro): "Hide project names in phone notifications" in the Remote dialog, so a notification's title, which passes through the KlikVibe server and Apple or Google, names only the agent.
+- SECURITY.md now describes Remote: what is end-to-end encrypted, and what the server can still see.
+
 ## 0.7.29
 
 Deleted images show again.

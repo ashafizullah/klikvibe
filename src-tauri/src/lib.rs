@@ -200,6 +200,7 @@ pub fn run() {
             commands::terminal_foreground,
             commands::remote_status,
             commands::remote_set_enabled,
+            commands::remote_set_hide_project,
             commands::remote_pair_start,
             commands::remote_pair_cancel,
             commands::remote_pair_confirm,

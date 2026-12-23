@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## Unreleased
+
+- Remote (Pro): "Sembunyikan nama project di notifikasi HP" di dialog Remote, supaya judul notifikasi, yang lewat server KlikVibe dan Apple atau Google, hanya menyebut agennya.
+- SECURITY.md kini menjelaskan Remote: apa yang terenkripsi end-to-end, dan apa yang masih bisa dilihat server.
+
 ## 0.7.29
 
 Gambar yang dihapus tampil lagi.

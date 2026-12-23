@@ -185,7 +185,7 @@ When an agent needs the user and the account has Pro, the desktop also asks the 
 { "title": "Claude Code · app", "body": "", "term": "<terminal id>", "agent": "claude" }
 ```
 
-`term` is the terminal (as in `attention`), so tapping the push can open it; `agent` (agents.ts id) is left out when the terminal runs none. The body stays empty: what the agent said never passes through the server, Apple or Google.
+`term` is the terminal (as in `attention`), so tapping the push can open it; `agent` (agents.ts id) is left out when the terminal runs none. When the user hides project names (in the Remote dialog), `title` is the agent alone (`"Claude Code"`). The body stays empty: what the agent said never passes through the server, Apple or Google.
 
 ## Relay framing (desktop ↔ server)
 

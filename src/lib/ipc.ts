@@ -124,6 +124,8 @@ export interface RemoteStatus {
   relayAllowed: boolean;
   /** Beyond the account's plan (a second computer on Free): phones are refused. */
   outsidePlan: boolean;
+  /** Push notifications leave the project's name out. */
+  hideProject: boolean;
   /** Connected to the relay: phones reach this computer from anywhere. */
   relay: boolean;
   /** The relay's last connection crashed (a bug); it is tried again every minute. */
@@ -254,6 +256,7 @@ export const ipc = {
   mcpStop: () => invoke<void>("mcp_stop"),
   remoteStatus: () => invoke<RemoteStatus>("remote_status"),
   remoteSetEnabled: (on: boolean) => invoke<RemoteStatus>("remote_set_enabled", { on }),
+  remoteSetHideProject: (on: boolean) => invoke<RemoteStatus>("remote_set_hide_project", { on }),
   remotePairStart: () => invoke<RemoteStatus>("remote_pair_start"),
   remotePairCancel: () => invoke<RemoteStatus>("remote_pair_cancel"),
   remotePairConfirm: (allow: boolean) => invoke<RemoteStatus>("remote_pair_confirm", { allow }),

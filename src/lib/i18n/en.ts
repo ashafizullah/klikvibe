@@ -368,6 +368,8 @@ const en = {
   "remote.confirmCheck": "Allow only if your phone shows this code. If it shows none, or another one, choose Don't allow:",
   "remote.allow": "Allow",
   "remote.deny": "Don't allow",
+  "remote.hideProject": "Hide project names in phone notifications",
+  "remote.hideProjectNote": "A notification's title passes through the KlikVibe server and Apple or Google. With this on it names only the agent.",
   "remote.safety": "Only phones you added can connect. Everything between your phone and this computer is end-to-end encrypted; the KlikVibe server never sees your code or terminals.",
   "remote.getApp": "Get the KlikVibe Remote app",
   "remote.unlink": "Disconnect from account",
