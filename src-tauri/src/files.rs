@@ -99,6 +99,8 @@ fn walk(root: &Path, include: Option<&str>) -> AppResult<ignore::Walk> {
         .git_exclude(true)
         .git_global(true)
         .require_git(false)
+        // The disk's own order is any order on Linux.
+        .sort_by_file_path(Path::cmp)
         .filter_entry(|e| e.file_name() != ".git");
     if let Some(globs) = include.map(str::trim).filter(|g| !g.is_empty()) {
         // "*.ts, src/**/*.svelte": gitignore-style globs, any of them.

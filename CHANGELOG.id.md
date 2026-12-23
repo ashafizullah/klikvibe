@@ -11,6 +11,7 @@
 - Keluar dari KlikVibe (atau mulai ulang untuk update) kini bertanya dulu selama ada agen berjalan, dan menyebut agennya; menutup project juga menyebutnya.
 - Tanda "tertinggal" dari remote kini benar tanpa perlu pull: KlikVibe menjalankan `git fetch` tiap beberapa menit untuk project yang sedang tampil (dan saat klik Muat ulang di panel Git). Password tidak pernah ditanyakan, dan fitur ini bisa dimatikan dari command palette.
 - Remote (Pro): "Sembunyikan nama project di notifikasi HP" di dialog Remote, supaya judul notifikasi, yang lewat server KlikVibe dan Apple atau Google, hanya menyebut agennya.
+- Linux: hasil pencarian urut menurut path; sebelumnya mengikuti urutan acak dari disk.
 - SECURITY.md kini menjelaskan Remote: apa yang terenkripsi end-to-end, dan apa yang masih bisa dilihat server.
 
 ## 0.7.29

@@ -11,6 +11,7 @@
 - Quitting KlikVibe (or restarting into an update) asks first while an agent is running, and says which; closing a project names them too.
 - The "behind" count is now true without a pull: KlikVibe runs `git fetch` every few minutes for the project in front (and on Refresh in the Git panel). It never asks for a password, and the command palette turns it off.
 - Remote (Pro): "Hide project names in phone notifications" in the Remote dialog, so a notification's title, which passes through the KlikVibe server and Apple or Google, names only the agent.
+- Linux: search results are listed by path; they used to come in whatever order the disk gave.
 - SECURITY.md now describes Remote: what is end-to-end encrypted, and what the server can still see.
 
 ## 0.7.29
