@@ -67,6 +67,15 @@ tokio-tungstenite = { version = "0.30", default-features = false, features = ["c
 # Both ring (tungstenite) and aws-lc-rs (reqwest) are compiled in, so rustls can't pick one itself: the relay installs aws-lc-rs.
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
 
+# What runs in front of a terminal on Windows (foreground.rs).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Wdk_System_Threading",
+  "Win32_Foundation",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_Threading",
+] }
+
 # Debug builds keep line numbers for backtraces but not full debug info.
 [profile.dev]
 debug = "line-tables-only"

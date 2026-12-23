@@ -267,7 +267,7 @@
     const found = await Promise.all(
       shells.map(async (s) => {
         const what = await refs[s.id]?.running();
-        // "": it can't be told (Windows), so the tab's name says.
+        // "": it can't be told, so the tab's name says.
         if (what === "") return isAgent(s) ? s.auto : null;
         return AGENTS.some((a) => a.label === what) ? what! : null;
       }),

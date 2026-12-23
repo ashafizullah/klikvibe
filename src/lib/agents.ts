@@ -133,11 +133,33 @@ export function clientName(client: string | null | undefined): string {
   return known.find(([re]) => re.test(client))?.[1] ?? client.split(" ")[0];
 }
 
+/** A command line's words; a quoted one ("C:\\Program Files\\nodejs\\node.exe") is one word. */
+const wordsOf = (line: string) => (line.match(/"[^"]*"|[^\s"]+/g) ?? []).map((w) => w.replace(/"/g, "")).filter(Boolean);
+
+/** A program's name from its path, without Windows' ".exe" (but cmd.exe stays: "cmd" is Command Code). */
+function programName(path: string): string {
+  const name = path.split(/[\\/]/).pop() ?? path;
+  return /^cmd\.exe$/i.test(name) ? "cmd.exe" : name.replace(/\.(exe|cmd|bat)$/i, "");
+}
+
+/** Agents installed with npm run on Windows as "node …\\node_modules\\<package>\\<some file>.js". */
+const PACKAGES: Record<string, string> = {
+  "@anthropic-ai/claude-code": "claude",
+  "@openai/codex": "codex",
+  "@google/gemini-cli": "gemini",
+  "opencode-ai": "opencode",
+  "@qwen-code/qwen-code": "qwen",
+  "@github/copilot": "copilot",
+  "@sourcegraph/amp": "amp",
+  "@charmland/crush": "crush",
+};
+
 /** The agent running in a terminal, from its foreground command line ("node /usr/local/bin/claude --resume"). */
 export function agentIn(commandLine: string | null): string | null {
   if (!commandLine) return null;
-  for (const word of commandLine.split(/\s+/).slice(0, 3)) {
-    const name = word.split(/[\\/]/).pop() ?? "";
+  for (const word of wordsOf(commandLine).slice(0, 3)) {
+    const pkg = word.replace(/\\/g, "/").match(/.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
+    const name = (pkg && PACKAGES[pkg]) || programName(word).replace(/\.[cm]?js$/, "");
     const agent = AGENTS.find((a) => a.command === name);
     if (agent) return agent.label;
   }
@@ -169,21 +191,23 @@ export function terminalName(commandLine: string | null): string | null {
   if (!commandLine) return null;
   const agent = agentIn(commandLine);
   if (agent) return agent;
-  const words = commandLine.trim().split(/\s+/);
-  const base = (w: string) => w.split(/[\\/]/).pop() ?? w;
+  if (isIdleShell(commandLine)) return null;
+  const words = wordsOf(commandLine);
+  if (!words.length) return null;
+  // npm on Windows is "node …\\npm-cli.js run dev".
+  const base = (w: string) => programName(w).replace(/^(np[mx])-cli\.js$/, "$1");
   const first = base(words[0]).replace(/^-/, "");
-  if (SHELLS.has(first) && words.length === 1) return null;
   // "node /…/bin/vite --port 3000" reads better as "vite --port 3000".
   const rest = RUNTIMES.has(first) && words[1] && !words[1].startsWith("-") ? [base(words[1]), ...words.slice(2)] : [first, ...words.slice(1)];
   const name = rest.slice(0, 3).join(" ");
   return name.length > 24 ? `${name.slice(0, 23)}…` : name;
 }
 
-/** The bare shell, waiting at its prompt ("-zsh", "/bin/zsh -l"), rather than something run in it. */
+/** The bare shell, waiting at its prompt ("-zsh", "/bin/zsh -l", "C:\\…\\cmd.exe"), rather than something run in it. */
 export function isIdleShell(commandLine: string): boolean {
-  const [first, ...args] = commandLine.trim().split(/\s+/);
-  const name = (first.split(/[\\/]/).pop() ?? first).replace(/^-/, "");
-  return SHELLS.has(name) && args.every((a) => /^(-l|-i|-il|-li|--login|--interactive)$/.test(a));
+  const [first = "", ...args] = wordsOf(commandLine);
+  const name = programName(first).replace(/^-/, "").toLowerCase();
+  return SHELLS.has(name) && args.every((a) => /^(-l|-i|-il|-li|--login|--interactive|-nologo)$/i.test(a));
 }
 
 /** Names in a sentence, the same ones counted: "Claude Code (2), Codex". */

@@ -30,6 +30,9 @@ struct Session {
     /// that blocks (a program not reading its input) holds up nothing else, and the order stays.
     input: std::sync::mpsc::Sender<Vec<u8>>,
     killer: Box<dyn ChildKiller + Send + Sync>,
+    /// The shell's process id.
+    #[cfg(windows)]
+    shell: Option<u32>,
 }
 
 /// The sessions, and the Remote hub that the phone sees them through (it keeps
@@ -86,6 +89,8 @@ impl Terminals {
             }
         });
         let killer = child.clone_killer();
+        #[cfg(windows)]
+        let shell = child.process_id();
         let id = uuid::Uuid::new_v4().to_string();
         self.hub.started(&id, cols, rows);
         let hub = self.hub.clone();
@@ -110,7 +115,16 @@ impl Terminals {
             let _ = on_event.send(TerminalEvent::Exit { code });
         });
 
-        self.sessions.lock().unwrap().insert(id.clone(), Session { master: pair.master, input, killer });
+        self.sessions.lock().unwrap().insert(
+            id.clone(),
+            Session {
+                master: pair.master,
+                input,
+                killer,
+                #[cfg(windows)]
+                shell,
+            },
+        );
         Ok(id)
     }
 
@@ -132,7 +146,7 @@ impl Terminals {
 
     /// The command line of the program in front in a session (an agent, or
     /// just the shell), so the window can tell an agent waiting for the user
-    /// from an idle prompt. Unix only.
+    /// from an idle prompt.
     pub fn foreground(&self, id: &str) -> Option<String> {
         #[cfg(unix)]
         {
@@ -141,10 +155,10 @@ impl Terminals {
             let args = String::from_utf8_lossy(&out.stdout).trim().to_string();
             (!args.is_empty()).then_some(args)
         }
-        #[cfg(not(unix))]
+        #[cfg(windows)]
         {
-            let _ = id;
-            None
+            let shell = self.sessions.lock().unwrap().get(id)?.shell?;
+            crate::foreground::command(shell)
         }
     }
 

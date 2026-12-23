@@ -94,7 +94,7 @@
   let titled = false;
   let titleBusy = false;
 
-  /** Names the terminal after what runs in front of it (Unix; the shell itself gives no name). */
+  /** Names the terminal after what runs in front of it (the shell itself gives no name). */
   async function refreshName() {
     if (!session) return;
     onname(terminalName(await ipc.terminalForeground(session).catch(() => null)));
@@ -548,7 +548,7 @@
 
   /**
    * What closing this terminal would stop: its name ("Claude Code", "npm run dev"), "" when it
-   * can't be told (Windows doesn't say what runs in a terminal), or null for nothing.
+   * can't be told, or null for nothing.
    */
   export async function running(): Promise<string | null> {
     if (!session || exited) return null;

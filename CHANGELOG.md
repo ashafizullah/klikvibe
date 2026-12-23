@@ -6,6 +6,8 @@
 - Closing a terminal asks first when an agent or a command is running in it; an idle one closes right away.
 - `⌘⇧T` / `Ctrl+Shift+T` reopens the last closed tab or terminal, in its place. A terminal comes back with its earlier output.
 - Terminals that come back (after a restart, or reopened) no longer start their agent with `--continue` on their own: the agent's command is typed, and you press Enter, or add which conversation to resume. Two terminals with the same agent used to end up in the same conversation.
+- Windows: KlikVibe now sees which agent or command runs in a terminal, as on macOS and Linux: tabs are named after it, project tabs count agents, and closing or quitting asks only when something runs.
+- A terminal at its prompt keeps its name ("Terminal 1"); it used to turn into "zsh -l" after the first command.
 - Quitting KlikVibe (or restarting into an update) asks first while an agent is running, and says which; closing a project names them too.
 - The "behind" count is now true without a pull: KlikVibe runs `git fetch` every few minutes for the project in front (and on Refresh in the Git panel). It never asks for a password, and the command palette turns it off.
 - Remote (Pro): "Hide project names in phone notifications" in the Remote dialog, so a notification's title, which passes through the KlikVibe server and Apple or Google, names only the agent.

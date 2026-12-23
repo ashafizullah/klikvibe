@@ -6,6 +6,8 @@
 - Menutup terminal kini bertanya dulu jika ada agen atau perintah yang berjalan di dalamnya; terminal yang diam langsung tertutup.
 - `⌘⇧T` / `Ctrl+Shift+T` membuka lagi tab atau terminal yang terakhir ditutup, di tempatnya semula. Terminal kembali dengan output sebelumnya.
 - Terminal yang kembali (setelah KlikVibe dibuka ulang, atau dibuka lagi) tidak lagi menjalankan agennya dengan `--continue` secara otomatis: perintah agennya hanya diketik, lalu kamu tekan Enter, atau tambahkan percakapan mana yang ingin dilanjutkan. Sebelumnya dua terminal dengan agen yang sama bisa masuk ke percakapan yang sama.
+- Windows: KlikVibe kini tahu agen atau perintah apa yang berjalan di terminal, seperti di macOS dan Linux: tab dinamai sesuai isinya, tab project menghitung agennya, dan konfirmasi tutup atau keluar hanya muncul jika ada yang berjalan.
+- Terminal yang sedang diam tetap bernama "Terminal 1"; sebelumnya berubah jadi "zsh -l" setelah perintah pertama.
 - Keluar dari KlikVibe (atau mulai ulang untuk update) kini bertanya dulu selama ada agen berjalan, dan menyebut agennya; menutup project juga menyebutnya.
 - Tanda "tertinggal" dari remote kini benar tanpa perlu pull: KlikVibe menjalankan `git fetch` tiap beberapa menit untuk project yang sedang tampil (dan saat klik Muat ulang di panel Git). Password tidak pernah ditanyakan, dan fitur ini bisa dimatikan dari command palette.
 - Remote (Pro): "Sembunyikan nama project di notifikasi HP" di dialog Remote, supaya judul notifikasi, yang lewat server KlikVibe dan Apple atau Google, hanya menyebut agennya.

@@ -1,6 +1,8 @@
 mod commands;
 mod error;
 mod files;
+#[cfg(windows)]
+mod foreground;
 mod git;
 mod mcp;
 mod media;

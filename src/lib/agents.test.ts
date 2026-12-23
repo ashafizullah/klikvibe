@@ -46,6 +46,8 @@ test("names a terminal after what runs in it", () => {
   expect(terminalName("python3 manage.py runserver")).toBe("manage.py runserver");
   expect(terminalName("-zsh")).toBeNull();
   expect(terminalName("/bin/bash")).toBeNull();
+  // How KlikVibe starts it (terminal.rs).
+  expect(terminalName("/bin/zsh -l")).toBeNull();
   expect(terminalName("bash deploy.sh")).toBe("bash deploy.sh");
   expect(terminalName(null)).toBeNull();
   expect(terminalName("some-really-long-command-name --with flags")!.length).toBeLessThanOrEqual(24);
@@ -80,4 +82,22 @@ test("a shell at its prompt is idle, a command in it isn't", () => {
 test("agents are named with how many there are", () => {
   expect(countNames(["Claude Code", "Codex", "Claude Code"])).toBe("Claude Code (2), Codex");
   expect(countNames([])).toBe("");
+});
+
+test("Windows command lines", () => {
+  const node = String.raw`"C:\Program Files\nodejs\node.exe"`;
+  const npm = String.raw`C:\Users\me\AppData\Roaming\npm\node_modules`;
+  expect(agentIn(String.raw`C:\Users\me\.local\bin\claude.exe --continue`)).toBe("Claude Code");
+  expect(agentIn(String.raw`${node}  "${npm}\@anthropic-ai\claude-code\cli.js"`)).toBe("Claude Code");
+  expect(agentIn(String.raw`${node} "${npm}\@openai\codex\bin\codex.js" resume`)).toBe("Codex");
+  expect(agentIn(String.raw`${node} "${npm}\@google\gemini-cli\bundle\gemini.js"`)).toBe("Gemini CLI");
+  // The Windows shell, not Command Code (which is "cmd").
+  expect(agentIn(String.raw`C:\WINDOWS\system32\cmd.exe`)).toBeNull();
+  expect(agentIn("cmd")).toBe("Command Code");
+  expect(terminalName(String.raw`C:\WINDOWS\system32\cmd.exe`)).toBeNull();
+  expect(terminalName(String.raw`"C:\Program Files\PowerShell\7\pwsh.exe" -NoLogo`)).toBeNull();
+  expect(terminalName(String.raw`${node} "C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js" run dev`)).toBe("npm run dev");
+  expect(terminalName("ping  -n 30 127.0.0.1")).toBe("ping -n 30");
+  expect(isIdleShell(String.raw`C:\WINDOWS\system32\cmd.exe`)).toBe(true);
+  expect(isIdleShell(String.raw`cmd.exe /c build.bat`)).toBe(false);
 });
