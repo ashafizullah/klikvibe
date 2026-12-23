@@ -128,7 +128,9 @@ mod tests {
         assert!(!c.git && c.paths.is_empty());
         let dir = std::env::temp_dir().join(format!("klikvibe-wt-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(".git"), "gitdir: /repo/.git/worktrees/task\n").unwrap();
+        // Absolute on Windows too ("/repo" has no drive there).
+        let linked = dir.join("repo/.git/worktrees/task");
+        std::fs::write(dir.join(".git"), format!("gitdir: {}\n", linked.display())).unwrap();
         assert_eq!(linked_git_dir(&dir), Some(linked));
         std::fs::remove_dir_all(&dir).ok();
     }

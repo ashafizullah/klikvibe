@@ -1028,6 +1028,12 @@ pub fn init(root: &Path) -> AppResult<String> {
 mod tests {
     use super::*;
 
+    /// A repository that leaves line endings alone: Git for Windows writes CRLF by default.
+    fn init(root: &Path) -> AppResult<()> {
+        super::init(root)?;
+        run(root, &["config", "core.autocrlf", "false"]).map(drop)
+    }
+
     #[test]
     fn blob_of_a_deleted_image() {
         let top = std::env::temp_dir().join(format!("klikvibe-blob-{}", uuid::Uuid::new_v4()));
@@ -1291,14 +1297,14 @@ mod tests {
         stage(&dir, &["a.txt".into()]).unwrap();
         unstage(&dir, &["a.txt".into()]).unwrap();
         assert!(!status(&dir).unwrap().changes[0].staged);
-        std::fs::write(dir.join("*.txt"), "glob-looking name\n").unwrap();
+        std::fs::write(dir.join("[a].txt"), "glob-looking name\n").unwrap();
         commit(&dir, "First", true).unwrap();
 
         std::fs::write(dir.join("a.txt"), "two\n").unwrap();
         std::fs::write(dir.join("b.txt"), "new\n").unwrap();
-        // "*.txt" is a file name here, not a pattern: a.txt stays unstaged.
-        std::fs::write(dir.join("*.txt"), "changed\n").unwrap();
-        stage(&dir, &["b.txt".into(), "*.txt".into()]).unwrap();
+        // "[a].txt" is a file name here, not a pattern: a.txt stays unstaged.
+        std::fs::write(dir.join("[a].txt"), "changed\n").unwrap();
+        stage(&dir, &["b.txt".into(), "[a].txt".into()]).unwrap();
         let st = status(&dir).unwrap();
         let staged: Vec<&str> = st.changes.iter().filter(|c| c.staged).map(|c| c.path.as_str()).collect();
         assert_eq!(staged.len(), 2);
