@@ -34,23 +34,26 @@ fn focus(app: &tauri::AppHandle) {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
-/// The window has unsaved edits (the window says so with `set_unsaved`): quitting asks first.
-static UNSAVED: AtomicBool = AtomicBool::new(false);
+/// Quitting would lose something, unsaved edits or a running agent (the window says so with
+/// `set_quit_asks`): the window asks first.
+static QUIT_ASKS: AtomicBool = AtomicBool::new(false);
 
 #[tauri::command]
-fn set_unsaved(unsaved: bool) {
-    UNSAVED.store(unsaved, Ordering::Relaxed);
+fn set_quit_asks(asks: bool) {
+    QUIT_ASKS.store(asks, Ordering::Relaxed);
 }
 
-/// Quits, after the window has asked about unsaved edits.
+/// Quits, after the window has asked.
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
 }
 
-/// Quit or the window's close button: with unsaved edits the window asks first ("quit-asked").
+/// Quit or the window's close button: when something would be lost the window asks first ("quit-asked").
 fn ask_to_quit(app: &tauri::AppHandle) -> bool {
-    if UNSAVED.load(Ordering::Relaxed) {
+    if QUIT_ASKS.load(Ordering::Relaxed) {
+        // The question is no use in a minimized window.
+        focus(app);
         let _ = app.emit("quit-asked", ());
         return false;
     }
@@ -105,7 +108,7 @@ pub fn run() {
             }
             app.manage(projects);
             // macOS: the menu's Quit (⌘Q) ends the app at once, so it is swapped for one that asks
-            // about unsaved edits first.
+            // first (ask_to_quit).
             #[cfg(target_os = "macos")]
             {
                 use tauri::menu::{Menu, MenuItem, MenuItemKind};
@@ -174,6 +177,7 @@ pub fn run() {
             commands::git_unstage,
             commands::git_push,
             commands::git_pull,
+            commands::git_fetch,
             commands::git_init,
             commands::git_remote,
             commands::worktree_list,
@@ -218,7 +222,7 @@ pub fn run() {
             commands::set_update_mode,
             commands::pending_update,
             commands::update_changelog,
-            set_unsaved,
+            set_quit_asks,
             quit_app,
         ])
         .build(tauri::generate_context!())

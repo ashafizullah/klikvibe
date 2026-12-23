@@ -262,6 +262,19 @@
   $effect(() => {
     project.agents = shells.filter((s) => !s.exited && isAgent(s)).length;
   });
+  /** The agents running at this moment, by name: asked of the shells, as a tab's name can be seconds old. */
+  async function runningAgents(): Promise<string[]> {
+    const found = await Promise.all(
+      shells.map(async (s) => {
+        const what = await refs[s.id]?.running();
+        // "": it can't be told (Windows), so the tab's name says.
+        if (what === "") return isAgent(s) ? s.auto : null;
+        return AGENTS.some((a) => a.label === what) ? what! : null;
+      }),
+    );
+    return found.filter((x) => x !== null);
+  }
+  project.runningAgents = runningAgents;
   const terminals = () =>
     shells.map((s, i) => ({ index: i + 1, name: label(s, i), active: s.id === active, agent: isAgent(s), tail: (n: number) => refs[s.id]?.tail(n) ?? "" }));
   project.terminals = terminals;
@@ -350,6 +363,7 @@
     if (project.askAgent === askAgent) project.askAgent = null;
     project.agents = 0;
     if (project.terminals === terminals) project.terminals = null;
+    if (project.runningAgents === runningAgents) project.runningAgents = null;
     if (project.newTerminal === newTerminal) project.newTerminal = null;
     if (project.findInTerminal === findInTerminal) project.findInTerminal = null;
     if (project.splitTerminal === split) project.splitTerminal = null;

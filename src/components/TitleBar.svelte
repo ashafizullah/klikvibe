@@ -46,7 +46,7 @@
   /** Closes projects one by one, after asking once; stops when the user keeps unsaved edits in one. */
   async function closeMany(list: ProjectState[]) {
     const many = list.length > 1;
-    if (many && !(await confirmCloseProjects(list.length))) return;
+    if (many && !(await confirmCloseProjects(list))) return;
     for (const p of list) if (!(await closeProject(p, false, many))) return;
   }
 

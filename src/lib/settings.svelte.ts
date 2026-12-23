@@ -52,6 +52,8 @@ interface Stored {
   diffView: "split" | "unified";
   /** The history (and its graph) shows every branch, not only the current one. */
   historyAll: boolean;
+  /** Fetch from the remote every few minutes, for the "behind" count (project.svelte.ts, fetchRemote). */
+  autoFetch: boolean;
   /** The version that last ran, to show what's new once after an update. */
   lastVersion: string;
 }
@@ -83,6 +85,7 @@ export function defaults(): Stored {
     wrap: false,
     updateMode: "auto",
     historyAll: false,
+    autoFetch: true,
     diffView: "split",
     notifyAgents: true,
     previewTabs: true,

@@ -305,7 +305,7 @@
 <section class="git">
   <div class="panel-head">
     <span class="panel-title">Git</span>
-    <button class="icon-btn" onclick={() => project.refreshGit(true)} title={t("git.refresh")} aria-label={t("git.refresh")}><Icon name="refresh" size={13} /></button>
+    <button class="icon-btn" onclick={() => (project.refreshGit(true), project.fetchRemote(true))} title={t("git.refresh")} aria-label={t("git.refresh")}><Icon name="refresh" size={13} /></button>
     <button class="icon-btn" onclick={() => togglePanel("showGit")} disabled={isLastPanel("showGit")} title={`${t("git.hide")} (${mod}⇧G)`} aria-label={t("git.hide")}>
       <Icon name="close" size={13} />
     </button>

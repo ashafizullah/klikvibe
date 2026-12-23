@@ -185,3 +185,10 @@ export function isIdleShell(commandLine: string): boolean {
   const name = (first.split(/[\\/]/).pop() ?? first).replace(/^-/, "");
   return SHELLS.has(name) && args.every((a) => /^(-l|-i|-il|-li|--login|--interactive)$/.test(a));
 }
+
+/** Names in a sentence, the same ones counted: "Claude Code (2), Codex". */
+export function countNames(names: string[]): string {
+  const counts = new Map<string, number>();
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+  return [...counts].map(([n, c]) => (c > 1 ? `${n} (${c})` : n)).join(", ");
+}

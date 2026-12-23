@@ -116,7 +116,7 @@ export function commands(recent: RecentProject[]): Command[] {
       if (git.changes.some((c) => c.staged)) add({ id: "git.unstageAll", group: g.git, label: t("git.unstageAll"), icon: "minus", run: () => p.unstage(git.changes.filter((c) => c.staged).map((c) => c.path)) });
       if (git.upstream) add({ id: "git.pull", group: g.git, label: t("git.pull"), icon: "pull", run: p.pull });
       add({ id: "git.push", group: g.git, label: git.upstream ? t("git.push") : t("git.publish"), icon: "push", run: p.push });
-      add({ id: "git.refresh", group: g.git, label: t("git.refresh"), icon: "refresh", run: () => p.refreshGit(true) });
+      add({ id: "git.refresh", group: g.git, label: t("git.refresh"), icon: "refresh", run: () => (p.refreshGit(true), p.fetchRemote(true)) });
       if (!p.checkpointsOff) add({ id: "git.checkpoint", group: g.git, label: t("checkpoints.now"), icon: "save", run: () => p.takeCheckpoint("manual") });
       add({ id: "git.task", group: g.git, label: t("tasks.new"), icon: "branch-plus", run: () => newTask(p) });
     } else if (git) add({ id: "git.init", group: g.git, label: t("git.init"), icon: "branch", run: p.initRepo });
@@ -166,6 +166,13 @@ export function commands(recent: RecentProject[]): Command[] {
     label: settings.previewTabs ? t("palette.previewTabsOff") : t("palette.previewTabsOn"),
     icon: "file",
     run: () => ((settings.previewTabs = !settings.previewTabs), persist()),
+  });
+  add({
+    id: "app.autoFetch",
+    group: g.app,
+    label: settings.autoFetch ? t("palette.autoFetchOff") : t("palette.autoFetchOn"),
+    icon: "refresh",
+    run: () => ((settings.autoFetch = !settings.autoFetch), persist()),
   });
   for (const [choice, icon] of [["dark", "moon"], ["light", "sun"], ["system", "monitor"]] as const)
     if (settings.theme !== choice) add({ id: `app.theme.${choice}`, group: g.app, label: `${t("theme.label")}: ${t(`theme.${choice}`)}`, icon, run: () => setTheme(choice) });

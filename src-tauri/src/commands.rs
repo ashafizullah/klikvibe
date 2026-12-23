@@ -357,6 +357,13 @@ pub async fn git_pull(projects: State<'_, Projects>, root: String) -> AppResult<
     blocking(move || git::pull(&root)).await
 }
 
+/// In the background (project.svelte.ts, `fetchRemote`): what is new on the remote.
+#[tauri::command]
+pub async fn git_fetch(projects: State<'_, Projects>, root: String) -> AppResult<()> {
+    let root = root_of(&projects, &root)?;
+    blocking(move || git::fetch(&root)).await
+}
+
 #[tauri::command]
 pub async fn git_discard(
     projects: State<'_, Projects>,

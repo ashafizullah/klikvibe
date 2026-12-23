@@ -209,6 +209,7 @@ export const ipc = {
   gitStage: (root: string, paths: string[]) => invoke<void>("git_stage", { root, paths }),
   gitUnstage: (root: string, paths: string[]) => invoke<void>("git_unstage", { root, paths }),
   gitPush: (root: string) => invoke<string>("git_push", { root }),
+  gitFetch: (root: string) => invoke<void>("git_fetch", { root }),
   gitPull: (root: string) => invoke<string>("git_pull", { root }),
   gitInit: (root: string) => invoke<string>("git_init", { root }),
   gitRemote: (root: string) => invoke<string | null>("git_remote", { root }),
@@ -278,7 +279,7 @@ export const ipc = {
   pendingUpdate: () => invoke<Release | null>("pending_update"),
   updateChangelog: (version: string, locale: string) => invoke<string>("update_changelog", { version, locale }),
   prepareUpdate: () => invoke<void>("prepare_update"),
-  setUnsaved: (unsaved: boolean) => invoke<void>("set_unsaved", { unsaved }),
+  setQuitAsks: (asks: boolean) => invoke<void>("set_quit_asks", { asks }),
   quitApp: () => invoke<void>("quit_app"),
 };
 

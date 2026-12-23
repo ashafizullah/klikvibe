@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { ipc, type Project } from "./lib/ipc";
@@ -33,10 +33,19 @@
   onMount(() => {
     document.documentElement.lang = i18n.locale;
     const off = listen<Project>("open-project", (e) => openProject(e.payload));
-    // Quit (⌘Q) or the close button with unsaved edits: ask, then quit.
+    // Quit (⌘Q) or the close button with unsaved edits or a running agent: ask, then quit.
     const offDrop = startFileDrop();
+    let quitting = false;
     const offQuit = listen("quit-asked", async () => {
-      if (await confirmQuit()) ipc.quitApp().catch(() => {});
+      // ⌘Q again while the question is up.
+      if (quitting) return;
+      quitting = true;
+      try {
+        if (await confirmQuit()) await ipc.quitApp();
+      } catch {
+      } finally {
+        quitting = false;
+      }
     });
     // The last session first, then a folder from the launch arguments in front of it.
     restoreSession()
@@ -52,10 +61,22 @@
     };
   });
 
-  // The app asks before quitting while any project has unsaved edits.
+  // The app asks before quitting while any project has unsaved edits or runs an agent.
   $effect(() => {
-    const unsaved = workspace.projects.some((p) => p.dirty);
-    ipc.setUnsaved(unsaved).catch(() => {});
+    const asks = workspace.projects.some((p) => p.dirty || p.agents > 0);
+    ipc.setQuitAsks(asks).catch(() => {});
+  });
+
+  // What is new on the remote, for the project the user is looking at (fetchRemote says how often).
+  function fetchInFront() {
+    if (settings.autoFetch && document.hasFocus()) currentProject()?.fetchRemote();
+  }
+  $effect(() => {
+    // Again once the project's Git status is known, and when another project comes in front.
+    void project?.git?.upstream;
+    untrack(fetchInFront);
+    const timer = setInterval(fetchInFront, 30_000);
+    return () => clearInterval(timer);
   });
 
   // Remember the open projects and file tabs for the next launch.
@@ -143,6 +164,7 @@
   /** Back in front: the terminal of a notification just clicked, and the project's dot goes. */
   function onFocus() {
     openNotified();
+    fetchInFront();
     if (workspace.active) seen(workspace.active);
   }
 

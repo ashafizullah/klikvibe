@@ -15,7 +15,7 @@ import { t } from "./i18n/index.svelte";
 import { confirm, prompt, toast } from "./ui.svelte";
 import { persist, settings } from "./settings.svelte";
 import { treeKey } from "./grid";
-import type { AgentDef } from "./agents";
+import { countNames, type AgentDef } from "./agents";
 
 /** Folders "Expand all" opens at most, so a huge project doesn't flood the tree. */
 const EXPAND_LIMIT = 300;
@@ -58,6 +58,10 @@ export interface Tab {
 /** Closed tabs and terminals Mod+Shift+T can bring back, per project. */
 const CLOSED_LIMIT = 20;
 
+/** Between two fetches in the background; after failures, at most the second. */
+const FETCH_EVERY = 5 * 60_000;
+const FETCH_SELDOM = 60 * 60_000;
+
 /** How long a file stays marked as "just changed" in the tree. */
 const FRESH_MS = 20_000;
 
@@ -77,12 +81,13 @@ function selectLines(view: EditorView, line: number, endLine: number) {
   view.focus();
 }
 
-/** Asks before unsaved edits in `tabs` are thrown away (closing them, or their project). */
-function confirmDiscard(tabs: Tab[], project?: string): Promise<boolean> {
+/** Asks before unsaved edits in `tabs` are thrown away (closing them, or their project).
+ *  `also`: what else is lost. */
+function confirmDiscard(tabs: Tab[], project?: string, also = ""): Promise<boolean> {
   const one = tabs.length === 1;
   return confirm({
     title: project ? t("tabs.closeProjectTitle", { name: project }) : one ? t("tabs.discardTitle", { name: tabs[0].title }) : t("tabs.discardManyTitle"),
-    message: one ? t("tabs.discardBody", { name: tabs[0].title }) : t("tabs.discardManyBody", { count: tabs.length }),
+    message: [one ? t("tabs.discardBody", { name: tabs[0].title }) : t("tabs.discardManyBody", { count: tabs.length }), also].filter(Boolean).join(" "),
     confirm: project ? t("tabs.closeWithoutSaving") : t("tabs.discardConfirm"),
     danger: true,
   });
@@ -126,6 +131,8 @@ export class ProjectState {
   terminals: (() => { index: number; name: string; active: boolean; agent: boolean; tail: (lines: number) => string }[]) | null = null;
   /** How many of its terminals run an agent right now (the project tab's badge); set by TerminalPanel. */
   agents = $state(0);
+  /** The names of the agents running in its terminals at this moment; set by TerminalPanel. */
+  runningAgents: (() => Promise<string[]>) | null = null;
   /** Pastes text into the terminal running an agent (else the active one); set by TerminalPanel. */
   askAgent: ((text: string) => void) | null = null;
   /** The terminals as KlikVibe Remote shows them on the phone; set by TerminalPanel. */
@@ -898,6 +905,31 @@ export class ProjectState {
     }, 200);
   }
 
+  /** When the remote may be asked again, and how long to wait after another failure. */
+  private fetchAt = 0;
+  private fetchWait = FETCH_EVERY;
+  private fetching = false;
+
+  /**
+   * Fetches in the background, so the "behind" count is true: every few minutes while the user is
+   * looking at the project (App.svelte), or `now` (the Refresh button). Quiet when it fails
+   * (offline, a key that needs a passphrase), and then less and less often.
+   */
+  async fetchRemote(now = false) {
+    if (this.fetching || this.gitBusy || !this.git?.upstream || (!now && Date.now() < this.fetchAt)) return;
+    this.fetching = true;
+    try {
+      await ipc.gitFetch(this.root);
+      this.fetchWait = FETCH_EVERY;
+      this.refreshGit(this.gitTab === "history");
+    } catch {
+      this.fetchWait = Math.min(this.fetchWait * 2, FETCH_SELDOM);
+    } finally {
+      this.fetching = false;
+      this.fetchAt = Date.now() + this.fetchWait;
+    }
+  }
+
   /** A change for the file at `path`, if Git lists one. */
   changeFor(path: string): Change | undefined {
     const rel = relative(this.root, path);
@@ -1052,20 +1084,32 @@ export function showProject(root: string | null) {
   workspace.active = root;
 }
 
-/** Before quitting: asks about the unsaved edits in every project; false when the user keeps them. */
 /** The tabs with unsaved edits in every project, each named so it can be told apart later. */
 export function unsavedTabs(): string[] {
   return workspace.projects.flatMap((p) => p.tabs.filter(isDirty).map((tb) => `${p.root}\n${tb.id}`));
 }
 
-export async function confirmQuit(): Promise<boolean> {
+/** "Claude Code (2), Codex will stop." for the agents running in `list`; "" when none is. */
+async function agentsStop(list: ProjectState[]): Promise<string> {
+  const names = await Promise.all(list.map((p) => p.runningAgents?.() ?? []));
+  const agents = countNames(names.flat());
+  return agents && t("tabs.agentsStop", { agents });
+}
+
+/** Before quitting: asks about the unsaved edits and the running agents in every project; false
+ *  when the user stays. `restart`: into an update. */
+export async function confirmQuit(restart = false): Promise<boolean> {
+  const also = await agentsStop(workspace.projects);
   const dirty = workspace.projects.flatMap((p) => p.tabs.filter(isDirty));
-  return !dirty.length || confirmDiscard(dirty);
+  if (dirty.length) return confirmDiscard(dirty, undefined, also);
+  if (!also) return true;
+  return confirm({ title: t(restart ? "tabs.restartTitle" : "tabs.quitTitle"), message: also, confirm: t(restart ? "tabs.restart" : "tabs.quit") });
 }
 
 /** Asks once before several projects are closed together. */
-export function confirmCloseProjects(count: number): Promise<boolean> {
-  return confirm({ title: t("tabs.closeProjectsTitle", { count }), message: t("tabs.closeProjectsBody"), confirm: t("tabs.closeProjects") });
+export async function confirmCloseProjects(list: ProjectState[]): Promise<boolean> {
+  const message = `${t("tabs.closeProjectsBody")} ${await agentsStop(list)}`.trim();
+  return confirm({ title: t("tabs.closeProjectsTitle", { count: list.length }), message, confirm: t("tabs.closeProjects") });
 }
 
 /** Closes a project tab (and its terminals) after asking; false when the user keeps it open.
@@ -1073,11 +1117,12 @@ export function confirmCloseProjects(count: number): Promise<boolean> {
  *  user already agreed to close it, so only unsaved edits still ask. */
 export async function closeProject(p: ProjectState, force = false, asked = false): Promise<boolean> {
   if (!force) {
+    const also = asked ? "" : await agentsStop([p]);
     const dirty = p.tabs.filter(isDirty);
     if (dirty.length) {
-      if (!(await confirmDiscard(dirty, p.current.name))) return false;
+      if (!(await confirmDiscard(dirty, p.current.name, also))) return false;
     } else if (!asked) {
-      const ok = await confirm({ title: t("tabs.closeProjectTitle", { name: p.current.name }), message: t("tabs.closeProjectBody"), confirm: t("bar.closeProject") });
+      const ok = await confirm({ title: t("tabs.closeProjectTitle", { name: p.current.name }), message: `${t("tabs.closeProjectBody")} ${also}`.trim(), confirm: t("bar.closeProject") });
       if (!ok) return false;
     }
   }

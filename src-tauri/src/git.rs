@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 
 /// Patches larger than this are cut off.
 const MAX_OUTPUT: usize = 512 * 1024;
@@ -502,6 +503,38 @@ pub fn push(root: &Path) -> AppResult<String> {
 /// Pulls without merge commits: fast-forward only, like a careful terminal user.
 pub fn pull(root: &Path) -> AppResult<String> {
     run_all(root, &["pull", "--ff-only"])
+}
+
+/// A fetch in the background gives up after this long (a server that doesn't answer).
+const FETCH_LIMIT: Duration = Duration::from_secs(60);
+
+/// Learns what is new on the branch's remote, so "behind" is true without a pull. It runs without
+/// the user asking, so it never asks them anything (no password window, no passphrase), and
+/// leaves FETCH_HEAD alone: an agent may be between its own fetch and merge.
+pub fn fetch(root: &Path) -> AppResult<()> {
+    use std::process::Stdio;
+    let mut child = git(root)
+        .args(["-c", "credential.interactive=false", "-c", "gc.auto=0", "-c", "maintenance.auto=false"])
+        .args(["fetch", "--quiet", "--no-write-fetch-head", "--no-recurse-submodules"])
+        .envs([("GIT_ASKPASS", "true"), ("SSH_ASKPASS_REQUIRE", "never"), ("GCM_INTERACTIVE", "never")])
+        // Not read: a killed fetch's own ssh could hold a pipe open.
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let started = Instant::now();
+    loop {
+        match child.try_wait()? {
+            Some(s) if s.success() => return Ok(()),
+            Some(_) => return Err(AppError::msg("git fetch failed")),
+            None if started.elapsed() > FETCH_LIMIT => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(AppError::msg("git fetch took too long"));
+            }
+            None => std::thread::sleep(Duration::from_millis(100)),
+        }
+    }
 }
 
 /// Throws away the changes to `path` (and to `from`, the old path of a
@@ -1159,6 +1192,40 @@ mod tests {
         run(&dir, &["remote", "add", "github", &bare.display().to_string()]).unwrap();
         push(&dir).unwrap();
         assert!(run(&dir, &["rev-parse", "--abbrev-ref", "@{u}"]).unwrap().trim().starts_with("github/"));
+        std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[test]
+    fn a_fetch_tells_how_far_behind() {
+        let base = std::env::temp_dir().join(format!("klikvibe-fetch-{}", uuid::Uuid::new_v4()));
+        let (dir, bare, other) = (base.join("repo"), base.join("bare.git"), base.join("other"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(&bare).unwrap();
+        run(&bare, &["init", "--bare"]).unwrap();
+        init(&dir).unwrap();
+        let me = |d: &Path| {
+            run(d, &["config", "user.email", "test@example.com"]).unwrap();
+            run(d, &["config", "user.name", "Test"]).unwrap();
+        };
+        me(&dir);
+        std::fs::write(dir.join("a.txt"), "one\n").unwrap();
+        commit(&dir, "First", true).unwrap();
+        run(&dir, &["remote", "add", "origin", &bare.display().to_string()]).unwrap();
+        push(&dir).unwrap();
+        // Someone else pushes a commit.
+        let branch = status(&dir).unwrap().branch.unwrap();
+        run(&base, &["clone", "--branch", &branch, &bare.display().to_string(), &other.display().to_string()]).unwrap();
+        me(&other);
+        std::fs::write(other.join("b.txt"), "two\n").unwrap();
+        commit(&other, "Second", true).unwrap();
+        push(&other).unwrap();
+        assert_eq!(status(&dir).unwrap().behind, 0);
+        fetch(&dir).unwrap();
+        assert_eq!(status(&dir).unwrap().behind, 1);
+        assert!(!dir.join("b.txt").exists() && !dir.join(".git/FETCH_HEAD").exists());
+        // The remote is gone: an error, not a question.
+        std::fs::remove_dir_all(&bare).unwrap();
+        assert!(fetch(&dir).is_err());
         std::fs::remove_dir_all(&base).ok();
     }
 

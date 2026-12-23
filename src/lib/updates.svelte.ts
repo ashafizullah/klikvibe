@@ -78,12 +78,12 @@ export async function checkForUpdates() {
   }
 }
 
-/** Asks about unsaved edits (every project at once, before anything closes), downloads the update
+/** Asks about unsaved edits and running agents (every project at once, before anything closes), downloads the update
  *  with the projects still open, then closes them and installs and restarts. A failure on the way
  *  leaves the projects as they were, or opens them again. */
 export async function installUpdate() {
   if (updates.installing) return;
-  if (!(await confirmQuit())) return;
+  if (!(await confirmQuit(true))) return;
   const agreed = new Set(unsavedTabs());
   updates.installing = true;
   // Stays until KlikVibe restarts into the new version.
@@ -92,7 +92,7 @@ export async function installUpdate() {
   try {
     await ipc.prepareUpdate();
     // Edits typed while it downloaded weren't asked about yet. Kept: the download stays for the next try.
-    if (unsavedTabs().some((tab) => !agreed.has(tab)) && !(await confirmQuit())) {
+    if (unsavedTabs().some((tab) => !agreed.has(tab)) && !(await confirmQuit(true))) {
       dismissToast(notice);
       return;
     }
