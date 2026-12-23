@@ -11,7 +11,7 @@
   import { useProject } from "../lib/project.svelte";
   import { findLinks, projectPath, type TermLink } from "../lib/termLinks";
   import { needsYou, type AttentionKind } from "../lib/attention.svelte";
-  import { agentById, agentIn, terminalName, titleState } from "../lib/agents";
+  import { agentById, agentIn, isIdleShell, terminalName, titleState } from "../lib/agents";
   import { devServerUrl } from "../lib/scripts";
   import { join, relative, shellQuote } from "../lib/paths";
   import { DROP_ATTR, PATHS_EVENT } from "../lib/fileDrop";
@@ -344,8 +344,8 @@
       }
       // Text size (App.svelte): not ^_ or ^0 for the shell.
       if ((isMac ? e.metaKey : e.ctrlKey) && !e.altKey && (key === "=" || key === "+" || key === "-" || key === "0")) return false;
-      // The command palette (App.svelte), not ^P for the shell.
-      if ((isMac ? e.metaKey : e.ctrlKey) && e.shiftKey && !e.altKey && key === "p") return false;
+      // The command palette and "reopen closed tab" (App.svelte), not ^P and ^T for the shell.
+      if ((isMac ? e.metaKey : e.ctrlKey) && e.shiftKey && !e.altKey && (key === "p" || key === "t")) return false;
       // ⌘C on macOS: copy the selection here. Left to the Edit menu, its Copy finds no page selection
       // (xterm draws its own) and macOS beeps, although xterm's copy handler still fills the clipboard.
       if (isMac && e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "c") {
@@ -541,12 +541,28 @@
     });
   });
 
-  /** Types `text` at the prompt without pressing Enter. */
+  /** Something was run or typed here (else closing it loses nothing). */
+  export function used(): boolean {
+    return lastInput > 0 || !!run || !!prefill || !!history;
+  }
+
+  /**
+   * What closing this terminal would stop: its name ("Claude Code", "npm run dev"), "" when it
+   * can't be told (Windows doesn't say what runs in a terminal), or null for nothing.
+   */
+  export async function running(): Promise<string | null> {
+    if (!session || exited) return null;
+    const line = await ipc.terminalForeground(session).catch(() => null);
+    if (!line) return lastInput > 0 || run ? "" : null;
+    return isIdleShell(line) ? null : (terminalName(line) ?? "");
+  }
+
   /** The shell's session id in Rust (terminal.rs), once it has started; KlikVibe Remote names terminals by it. */
   export function sessionId(): string | null {
     return session;
   }
 
+  /** Types `text` at the prompt without pressing Enter. */
   export function type(text: string) {
     if (!session || exited) return;
     ipc.terminalWrite(session, text).catch((e) => toast(errorText(e), "error"));

@@ -77,6 +77,8 @@ export function commands(recent: RecentProject[]): Command[] {
       add({ id: "file.close", group: g.file, label: t("palette.closeTab"), icon: "close", keys: `${mod}W`, run: () => p.closeTab(tab.id) });
     }
 
+    if (p.canReopen) add({ id: "file.reopen", group: g.file, label: t("palette.reopen"), icon: "rotate-ccw", keys: shift("T"), run: () => p.reopenClosed() });
+
     add({
       id: "terminal.new",
       group: g.terminal,

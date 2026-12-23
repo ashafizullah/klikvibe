@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AGENTS, agentById, agentIn, clientName, terminalName, titleState } from "./agents";
+import { AGENTS, agentById, agentIn, clientName, isIdleShell, terminalName, titleState } from "./agents";
 
 const info = { url: "http://127.0.0.1:47825/mcp", token: "secret123" };
 
@@ -70,4 +70,9 @@ test("Claude Code's title says whether it works", () => {
   expect(titleState("vim notes.md")).toBeNull();
   expect(titleState("~/Projects/app")).toBeNull();
   expect(titleState("")).toBeNull();
+});
+
+test("a shell at its prompt is idle, a command in it isn't", () => {
+  for (const c of ["-zsh", "zsh", "/bin/zsh -l", "/bin/bash --login", "fish -i"]) expect(isIdleShell(c)).toBe(true);
+  for (const c of ["claude", "node /usr/local/bin/codex", "npm run dev", "bash deploy.sh", "sh -c sleep"]) expect(isIdleShell(c)).toBe(false);
 });

@@ -51,7 +51,12 @@ export interface Tab {
   /** Opened with a single click: the next file opened that way takes its place, until it is
    *  edited, saved or double-clicked (VS Code's preview tabs; settings.previewTabs). */
   preview: boolean;
+  /** For a file's changes in a commit: opens it again after it was closed. */
+  again?: () => void;
 }
+
+/** Closed tabs and terminals Mod+Shift+T can bring back, per project. */
+const CLOSED_LIMIT = 20;
 
 /** How long a file stays marked as "just changed" in the tree. */
 const FRESH_MS = 20_000;
@@ -700,6 +705,7 @@ export class ProjectState {
     const id = `commitfile:${commit.hash}:${file.path}`;
     const { tab, fresh } = this.show(newTab("commitFile", id, `${baseName(file.path)} @ ${commit.short}`, join(this.root, file.local)), preview);
     if (!fresh) return;
+    tab.again = () => void this.openCommitFile(commit, file);
     // An image in a commit shows as the commit has it; a deleted one, as it was before.
     if (mediaKind(file.path)) {
       const deleted = file.kind === "deleted";
@@ -715,6 +721,48 @@ export class ProjectState {
     }
   }
 
+  // ---- tabs and terminals just closed (Mod+Shift+T) ----
+
+  /** How to open each again, the last closed at the end. False: there is nothing to show any more. */
+  private reopeners: (() => boolean | void)[] = [];
+
+  /** The user closed a tab or a terminal: `reopen` brings it back. */
+  noteClosed(reopen: () => boolean | void) {
+    this.reopeners.push(reopen);
+    if (this.reopeners.length > CLOSED_LIMIT) this.reopeners.shift();
+  }
+
+  get canReopen() {
+    return this.reopeners.length > 0;
+  }
+
+  /** Opens the tab or terminal closed last again. */
+  reopenClosed() {
+    for (let r = this.reopeners.pop(); r; r = this.reopeners.pop()) if (r() !== false) return;
+  }
+
+  private noteClosedTab(tab: Tab, at: number) {
+    const { kind, path, title, id, again } = tab;
+    this.noteClosed(() => {
+      // Open again already (from the tree, say): the one closed before it, then.
+      if (this.tabs.some((tb) => tb.id === id)) return false;
+      const count = this.tabs.length;
+      if (kind === "file") this.openFile(path);
+      else if (kind === "preview") this.openPreview(path);
+      else if (kind === "commit") this.openCommit({ hash: id.slice("commit:".length), short: title });
+      else if (kind === "commitFile") again?.();
+      else {
+        // Committed or discarded since: no changes to show.
+        const change = this.git?.changes.find((c) => `diff:${c.path}` === id);
+        if (!change) return false;
+        this.openDiff(change);
+      }
+      // Each of these adds its tab at the end, at once: back to where it was.
+      if (this.tabs.length > count && at < count) this.tabs.splice(at, 0, this.tabs.pop()!);
+    });
+  }
+
+  /** `force`: without asking, as what it shows is gone (so it can't be reopened either). */
   async closeTab(id: string, force = false) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return;
@@ -723,6 +771,7 @@ export class ProjectState {
     const i = this.tabs.findIndex((t) => t === tab);
     if (i < 0) return;
     id = tab.id;
+    if (!force) this.noteClosedTab(tab, i);
     this.tabs.splice(i, 1);
     if (tab.blob) URL.revokeObjectURL(tab.blob);
     if (this.active === id) this.active = this.tabs[Math.min(i, this.tabs.length - 1)]?.id ?? null;
@@ -734,6 +783,8 @@ export class ProjectState {
     const dirty = this.tabs.filter((tb) => closing.has(tb.id) && isDirty(tb));
     if (dirty.length && !(await confirmDiscard(dirty))) return;
     const at = this.tabs.findIndex((tb) => tb.id === this.active);
+    // From the right, so that reopening them from the left puts each back in its place.
+    for (let i = this.tabs.length - 1; i >= 0; i--) if (closing.has(this.tabs[i].id)) this.noteClosedTab(this.tabs[i], i);
     for (const tb of this.tabs) if (closing.has(tb.id) && tb.blob) URL.revokeObjectURL(tb.blob);
     this.tabs = this.tabs.filter((tb) => !closing.has(tb.id));
     if (this.active && closing.has(this.active)) {

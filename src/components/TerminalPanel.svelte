@@ -6,7 +6,7 @@
   import { AGENTS, type AgentDef } from "../lib/agents";
   import { sessionHeld } from "../lib/session.svelte";
   import { t } from "../lib/i18n/index.svelte";
-  import { isMac, openMenu, openMenuBelow, toast, ui, type MenuItem } from "../lib/ui.svelte";
+  import { confirm, isMac, openMenu, openMenuBelow, toast, ui, type MenuItem } from "../lib/ui.svelte";
   import { CARGO_SCRIPTS, packageManager, packageScripts, type Script } from "../lib/scripts";
   import { ipc } from "../lib/ipc";
   import { join } from "../lib/paths";
@@ -57,23 +57,26 @@
   /** Lines of output kept per terminal. */
   const HISTORY_LINES = 300;
 
+  /** A saved terminal as a new shell, with its old output above. */
+  function revive(x: SavedShell, resume = true): Shell {
+    const s = shell();
+    s.name = x.name;
+    s.history = x.history || undefined;
+    // An agent that was running starts again in its last conversation; one
+    // that can't resume (or `resume` is off) is only typed, for the user to start.
+    const a = x.agent ? AGENTS.find((d) => d.id === x.agent) : undefined;
+    if (a?.resume && resume) s.run = a.resume;
+    else if (a) s.prefill = a.resume ?? a.command;
+    return s;
+  }
+
   function restored(): { shells: Shell[]; active: number; pair: [number, number] | null } | null {
     let saved: { shells: SavedShell[]; active: number; split?: [number, number] | null } | null = null;
     try {
       saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
     } catch {}
     if (!saved?.shells?.length) return null;
-    const list = saved.shells.map((x) => {
-      const s = shell();
-      s.name = x.name;
-      s.history = x.history || undefined;
-      // An agent that was running starts again in its last conversation; one
-      // that can't resume is only typed, for the user to start.
-      const a = x.agent ? AGENTS.find((d) => d.id === x.agent) : undefined;
-      if (a?.resume) s.run = a.resume;
-      else if (a) s.prefill = a.command;
-      return s;
-    });
+    const list = saved.shells.map((x) => revive(x));
     const [l, r] = saved.split ?? [];
     const pair: [number, number] | null = list[l!] && list[r!] && l !== r ? [list[l!].id, list[r!].id] : null;
     const active = list[Math.min(Math.max(0, saved.active), list.length - 1)].id;
@@ -176,12 +179,53 @@
       { label: t("terminal.beside"), disabled: s.id === active || (!!pair?.includes(s.id) && pair.includes(active)), run: () => beside(s.id) },
       "sep",
       { label: t("terminal.new"), run: () => add() },
-      { label: t("terminal.close"), run: () => close(s.id) },
+      { label: t("terminal.close"), run: () => askClose(s.id) },
     ]);
+  }
+
+  /** Terminals whose "Close?" question is on screen. */
+  const asking = new Set<number>();
+
+  /** The user closes a terminal: asks first when that stops an agent or a command. */
+  async function askClose(id: number) {
+    if (asking.has(id)) return;
+    asking.add(id);
+    try {
+      const what = await refs[id]?.running();
+      const i = shells.findIndex((s) => s.id === id);
+      if (i < 0) return;
+      if (typeof what === "string") {
+        const message = what ? t("terminal.closeBody", { what }) : t("terminal.closeBodyUnknown");
+        if (!(await confirm({ title: t("tabs.closeProjectTitle", { name: label(shells[i], i) }), message, confirm: t("terminal.close") }))) return;
+      }
+      close(id);
+    } finally {
+      asking.delete(id);
+    }
+  }
+
+  const agentId = (s: Shell) => (isAgent(s) ? (AGENTS.find((a) => a.label === s.auto)?.id ?? null) : null);
+
+  /** A closed terminal comes back in its place (Mod+Shift+T), its agent in its last conversation. */
+  function reopen(saved: SavedShell, at: number) {
+    // Another terminal runs the same agent: "the last conversation" may be that one's, so it is only typed.
+    const s = revive(saved, !shells.some((x) => !x.exited && agentId(x) === saved.agent));
+    shells.splice(Math.min(at, shells.length), 0, s);
+    if (!settings.showTerminal) {
+      settings.showTerminal = true;
+      persist();
+    }
+    show(s.id);
   }
 
   function close(id: number) {
     const i = shells.findIndex((s) => s.id === id);
+    if (i < 0) return;
+    const s = shells[i];
+    if (refs[id]?.used()) {
+      const saved: SavedShell = { name: s.name, agent: s.exited ? null : agentId(s), history: refs[id]?.tail(HISTORY_LINES) ?? "" };
+      project.noteClosed(() => reopen(saved, i));
+    }
     shells.splice(i, 1);
     delete refs[id];
     if (pair?.includes(id)) {
@@ -189,6 +233,14 @@
       pair = null;
     } else if (!shells.length) add();
     else if (active === id) active = shells[Math.max(0, i - 1)].id;
+  }
+
+  function onAux(e: MouseEvent, id: number) {
+    // Middle click closes, as the file and project tabs do.
+    if (e.button === 1) {
+      e.preventDefault();
+      askClose(id);
+    }
   }
 
   const isAgent = (s: Shell) => s.auto !== null && AGENTS.some((a) => a.label === s.auto);
@@ -221,8 +273,7 @@
       const id = refs[s.id]?.sessionId();
       // An ended shell stays listed (as "exited"), as its tab stays here: the phone can read its last output and close it.
       if (!id) return [];
-      const agent = isAgent(s) ? (AGENTS.find((a) => a.label === s.auto)?.id ?? null) : null;
-      return [{ id, name: label(s, i), agent }];
+      return [{ id, name: label(s, i), agent: agentId(s) }];
     });
 
   /** How long a new shell may take to start before the phone is told it failed. */
@@ -281,7 +332,7 @@
       split: pair ? (pair.map((id) => shells.findIndex((s) => s.id === id)) as [number, number]) : null,
       shells: shells.map((s): SavedShell => ({
         name: s.name,
-        agent: isAgent(s) ? (AGENTS.find((a) => a.label === s.auto)?.id ?? null) : null,
+        agent: agentId(s),
         history: refs[s.id]?.tail(HISTORY_LINES) ?? s.history ?? "",
       })),
     };
@@ -433,6 +484,7 @@
                 class="shell-main ellipsis"
                 onclick={() => show(s.id)}
                 ondblclick={() => rename(s, i)}
+                onauxclick={(e) => onAux(e, s.id)}
                 oncontextmenu={(e) => shellMenu(e, s, i)}
                 title={`${label(s, i)} · ${t("terminal.renameHint")}`}
               >
@@ -442,7 +494,7 @@
             {#if s.url}
               <button class="shell-web" data-no-reorder onclick={() => project.openPreview(s.url!)} title={`${t("preview.open")} · ${s.url}`} aria-label={t("preview.open")}><Icon name="globe" size={11} /></button>
             {/if}
-            <button class="shell-close" data-no-reorder onclick={() => close(s.id)} aria-label={t("terminal.close")} title={t("terminal.close")}><Icon name="close" size={10} /></button>
+            <button class="shell-close" data-no-reorder onclick={() => askClose(s.id)} aria-label={t("terminal.close")} title={t("terminal.close")}><Icon name="close" size={10} /></button>
           </div>
         {/each}
       </div>

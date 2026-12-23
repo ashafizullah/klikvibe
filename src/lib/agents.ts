@@ -187,3 +187,10 @@ export function terminalName(commandLine: string | null): string | null {
   const name = rest.slice(0, 3).join(" ");
   return name.length > 24 ? `${name.slice(0, 23)}…` : name;
 }
+
+/** The bare shell, waiting at its prompt ("-zsh", "/bin/zsh -l"), rather than something run in it. */
+export function isIdleShell(commandLine: string): boolean {
+  const [first, ...args] = commandLine.trim().split(/\s+/);
+  const name = (first.split(/[\\/]/).pop() ?? first).replace(/^-/, "");
+  return SHELLS.has(name) && args.every((a) => /^(-l|-i|-il|-li|--login|--interactive)$/.test(a));
+}

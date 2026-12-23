@@ -118,6 +118,10 @@
     } else if (mod && !e.shiftKey && key === "w") {
       e.preventDefault();
       if (project.active) project.closeTab(project.active);
+    } else if (mod && e.shiftKey && !e.altKey && key === "t") {
+      // The tab or terminal closed last, back again (from the terminal too).
+      e.preventDefault();
+      project.reopenClosed();
     } else if (mod && !e.shiftKey && key === "b") {
       e.preventDefault();
       togglePanel("showTree");
