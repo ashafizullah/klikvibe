@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.7.31
+
+Notifikasi yang tidak mengganggu.
+
+- Kembali ke KlikVibe setelah ada notifikasi tidak lagi memindahkanmu ke project asalnya: project yang sedang kamu buka tetap tampil, dan project itu tetap bertanda sampai kamu membukanya.
+- Remote: HP hanya diberi notifikasi saat agen meminta konfirmasi (ya atau tidak) atau pilihan, tidak lagi di setiap balasan. Notifikasi di komputer tetap seperti sebelumnya.
+
 ## 0.7.30
 
 Menutup bertanya dulu, dan yang tertutup bisa dibuka lagi.

@@ -23,7 +23,7 @@
   import { startMcp } from "./lib/mcp.svelte";
   import { startFileDrop } from "./lib/fileDrop";
   import { togglePanel } from "./lib/layout";
-  import { openNotified, seen } from "./lib/attention.svelte";
+  import { seen } from "./lib/attention.svelte";
   import { restoreSession, saveSession } from "./lib/session.svelte";
   import { openSearch, pickFolder } from "./lib/commands.svelte";
   import CommandPalette from "./components/CommandPalette.svelte";
@@ -161,9 +161,8 @@
     }
   }
 
-  /** Back in front: the terminal of a notification just clicked, and the project's dot goes. */
+  /** Back in front, with the project that was open: its dot goes. */
   function onFocus() {
-    openNotified();
     fetchInFront();
     if (workspace.active) seen(workspace.active);
   }

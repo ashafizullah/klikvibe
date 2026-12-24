@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.31
+
+Notifications that don't get in the way.
+
+- Coming back to KlikVibe after a notification no longer switches to the project it was about: the project you had open stays, and the other one keeps its dot until you open it.
+- Remote: the phone is notified only when an agent asks you to confirm (yes or no) or choose, no longer after every reply. Notifications on the computer are as before.
+
 ## 0.7.30
 
 Closing asks first, and reopening brings it back.

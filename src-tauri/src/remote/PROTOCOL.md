@@ -104,7 +104,7 @@ Every message has `t`, its type. Requests that expect an answer carry `req`, a n
 | `term.reset` | `id`, `cols`, `rows` | Clear the screen; the desktop's size (the phone never resizes the terminal). Also sent again, with the output so far, when the terminal is resized on the computer |
 | `term.data` | `id`, `data` (base64) | Raw output bytes, at most 32 KiB per message |
 | `term.exit` | `id`, `code` | Also when the tab is closed on the computer (`code`: null) |
-| `attention` | `root`, `term`, `title`, `body` | An agent needs the user |
+| `attention` | `root`, `term`, `title`, `body` | An agent asks the user to confirm or choose |
 | `git.status` | `req`, `status`, `truncated` | `status`: `{ repo, branch, upstream, ahead, behind, changes: [{ path, from, kind, staged, unstaged }] }`. `kind`: added, modified, deleted, renamed, untracked, conflict. At most 300 changes (`truncated: true` when cut) |
 | `git.diff` | `req`, `diff`, `truncated` | Unified diff, cut to fit one message (`truncated`) |
 | `term.new` | `req`, `id` | The new terminal's id: it is in the project list already (a `projects` message follows), and can be opened with `term.open` |
@@ -179,7 +179,7 @@ last answer, so a Pro account stays Pro on a Wi-Fi without internet):
 
 ## Push notifications
 
-When an agent needs the user and the account has Pro, the desktop also asks the server for a push (`POST /v1/desktop/notify`, `Authorization: Device <token>`):
+When an agent asks the user to confirm or choose (not when it only finished a reply) and the account has Pro, the desktop also asks the server for a push (`POST /v1/desktop/notify`, `Authorization: Device <token>`):
 
 ```json
 { "title": "Claude Code · app", "body": "", "term": "<terminal id>", "agent": "claude" }

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Shells in the project folder: one for the agent, more for a dev server or tests.
-  import { showProject, useProject } from "../lib/project.svelte";
+  import { useProject } from "../lib/project.svelte";
   import { defaults, persist, settings } from "../lib/settings.svelte";
   import { isLastPanel, togglePanel } from "../lib/layout";
   import { AGENTS, type AgentDef } from "../lib/agents";
@@ -109,17 +109,6 @@
 
   /** On screen: the open terminal, or both side by side. */
   const onScreen = (s: Shell) => (pair ? pair.includes(s.id) : s.id === active) && settings.showTerminal && shown;
-
-  /** The terminal a notification was about, in front: its project, the panel and its tab. */
-  function reveal(id: number) {
-    if (!shells.some((x) => x.id === id)) return;
-    showProject(project.root);
-    if (!settings.showTerminal) {
-      settings.showTerminal = true;
-      persist();
-    }
-    show(id);
-  }
 
   /** `id` beside the open terminal. */
   function beside(id: number) {
@@ -573,7 +562,7 @@
           onfocusin={() => pair?.includes(s.id) && (active = s.id)}
           onpointerdown={() => pair?.includes(s.id) && (active = s.id)}
         >
-          <TerminalSession bind:this={refs[s.id]} focused={s.id === active} onname={(n) => (s.auto = n)} onurl={(u) => foundUrl(s, u)} onwaiting={() => (s.waiting = true)} onreveal={() => reveal(s.id)} run={s.run} prefill={s.prefill} history={s.history} {cwd} visible={onScreen(s)} onexit={() => (s.exited = true)} />
+          <TerminalSession bind:this={refs[s.id]} focused={s.id === active} onname={(n) => (s.auto = n)} onurl={(u) => foundUrl(s, u)} onwaiting={() => (s.waiting = true)} run={s.run} prefill={s.prefill} history={s.history} {cwd} visible={onScreen(s)} onexit={() => (s.exited = true)} />
         </div>
       {/each}
     {/if}

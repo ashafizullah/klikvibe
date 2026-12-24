@@ -364,7 +364,7 @@ const id: Record<Key, string> = {
   "remote.free": "Gratis",
   "remote.notLinked": "Belum terhubung ke akun: scan kode QR untuk menghubungkannya.",
   "remote.sameWifi": "Paket gratis: HP bisa memantau terminal komputer ini dan membalas agen, dari mana saja. Pro menambah sampai 5 komputer, notifikasi, serta Git, gambar, dan terminal dari HP.",
-  "remote.anywhere": "Pro: HP terhubung dari mana saja, dapat notifikasi saat agen selesai atau menunggu jawabanmu, dan bisa commit, push, kirim gambar, serta membuka terminal.",
+  "remote.anywhere": "Pro: HP terhubung dari mana saja, dapat notifikasi saat agen meminta konfirmasi atau pilihanmu, dan bisa commit, push, kirim gambar, serta membuka terminal.",
   "remote.outsidePlan": "Paket gratis menghubungkan satu komputer ke HP, dan komputer ini di luar batas itu: HP tidak bisa terhubung ke sini. Upgrade ke Pro di aplikasi HP, atau hapus komputer lain dari akunmu.",
   "remote.relayOn": "Relay tersambung: HP bisa terhubung ke komputer ini dari mana saja.",
   "remote.relayOff": "Menghubungkan ke relay…",
@@ -397,6 +397,7 @@ const id: Record<Key, string> = {
   "about.license": "Gratis dan open source, Lisensi MIT.",
 
   "notify.waiting": "Butuh kamu: sedang menunggu jawaban, atau sudah selesai.",
+  "notify.asks": "Meminta konfirmasi atau pilihanmu.",
   "notify.bell": "Meminta perhatianmu.",
   "notify.turnOn": "Beri tahu saat agen menunggu (mati)",
   "notify.turnOff": "Beri tahu saat agen menunggu (aktif)",

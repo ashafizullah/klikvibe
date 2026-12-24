@@ -362,7 +362,7 @@ const en = {
   "remote.free": "Free",
   "remote.notLinked": "Not linked to an account yet: scanning the QR code links it.",
   "remote.sameWifi": "Free plan: your phone watches this computer's terminals and answers the agents, from anywhere. Pro adds up to 5 computers, notifications, and Git, images and terminals from the phone.",
-  "remote.anywhere": "Pro: your phone connects from anywhere, gets a notification when an agent finishes or waits for you, and can commit, push, send images and open terminals.",
+  "remote.anywhere": "Pro: your phone connects from anywhere, gets a notification when an agent asks you to confirm or choose, and can commit, push, send images and open terminals.",
   "remote.outsidePlan": "The free plan connects one computer to your phone, and this one is beyond it: phones can't connect here. Upgrade to Pro in the phone app, or remove the other computer from your account.",
   "remote.relayOn": "Relay connected: phones can reach this computer from anywhere.",
   "remote.relayOff": "Connecting to the relay…",
@@ -395,6 +395,7 @@ const en = {
   "about.license": "Free and open source, MIT License.",
 
   "notify.waiting": "Needs you: it's waiting for an answer, or done.",
+  "notify.asks": "Asks you to confirm or choose.",
   "notify.bell": "Wants your attention.",
   "notify.turnOn": "Tell me when an agent waits (off)",
   "notify.turnOff": "Tell me when an agent waits (on)",

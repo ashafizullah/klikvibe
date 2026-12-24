@@ -10,7 +10,8 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { useProject } from "../lib/project.svelte";
   import { findLinks, projectPath, type TermLink } from "../lib/termLinks";
-  import { needsYou, type AttentionKind } from "../lib/attention.svelte";
+  import { asksPhone, needsYou, QUIET_BETWEEN } from "../lib/attention.svelte";
+  import { questionOn } from "../lib/question";
   import { agentById, agentIn, isIdleShell, terminalName, titleState } from "../lib/agents";
   import { devServerUrl } from "../lib/scripts";
   import { join, relative, shellQuote } from "../lib/paths";
@@ -29,7 +30,6 @@
     onname,
     onurl,
     onwaiting,
-    onreveal,
     run,
     prefill,
     history,
@@ -44,8 +44,6 @@
     onurl: (url: string) => void;
     /** It needs the user (an agent waits, the bell, an agent's own notification) and they were told. */
     onwaiting?: () => void;
-    /** Bring this terminal in front (the user came back from its notification). */
-    onreveal?: () => void;
     /** A command to run once the shell has started (a script from the Scripts menu). */
     run?: string;
     /** Typed at the prompt once the shell has started, without Enter. */
@@ -112,10 +110,42 @@
     lastOutput = now;
   }
 
-  /** `kind` says what happened, for the phone's push (which never carries `message`). */
-  async function tell(agent: string | null, message: string, kind: AttentionKind) {
-    const name = agent ?? agentIn(session ? await ipc.terminalForeground(session).catch(() => null) : null) ?? t("terminal.title");
-    if (await needsYou(key, project.root, `${name} · ${project.current.name}`, message, visible && document.hasFocus(), session, kind, () => onreveal?.())) onwaiting?.();
+  const lookedAt = () => visible && document.hasFocus();
+  const agentHere = async () => agentIn(session ? await ipc.terminalForeground(session).catch(() => null) : null);
+
+  async function tell(agent: string | null, message: string) {
+    const name = agent ?? (await agentHere()) ?? t("terminal.title");
+    if (needsYou(key, project.root, `${name} · ${project.current.name}`, message, lookedAt())) onwaiting?.();
+  }
+
+  /** The question on the screen at the last look, and the one the phone was told about (or the user saw here). */
+  let asked: string | null = null;
+  let toldAsked: string | null = null;
+  let phoneTold = 0;
+
+  /**
+   * Tells the phone about a new question that takes a yes, a no or a choice. It has to be there
+   * two looks in a row: not half drawn, nor answered at once.
+   */
+  async function lookForQuestion(xterm: Terminal) {
+    const b = xterm.buffer.active;
+    const rows = Array.from({ length: xterm.rows }, (_, i) => b.getLine(b.baseY + i)?.translateToString(true) ?? "");
+    const question = questionOn(rows);
+    const steady = question === asked;
+    asked = question;
+    if (!question) toldAsked = null;
+    if (!question || !steady || question === toldAsked || !session) return;
+    if (lookedAt()) {
+      toldAsked = question;
+      return;
+    }
+    // Too soon after the last one: told later, if it is still there.
+    if (Date.now() - phoneTold < QUIET_BETWEEN) return;
+    toldAsked = question;
+    const agent = await agentHere();
+    if (!agent || !session) return;
+    phoneTold = Date.now();
+    asksPhone(project.root, session, `${agent} · ${project.current.name}`, t("notify.asks"));
   }
 
   /**
@@ -123,28 +153,29 @@
    * done, and another agent going quiet after working.
    */
   function watchForAgent(xterm: Terminal) {
-    const bell = xterm.onBell(() => tell(null, t("notify.bell"), "bell"));
+    const bell = xterm.onBell(() => tell(null, t("notify.bell")));
     const title = xterm.onTitleChange((text) => {
       const state = titleState(text);
       titled ||= state !== null;
       if (state === null) return;
-      if (titleBusy && state === "idle") tell(null, t("notify.waiting"), "waiting");
+      if (titleBusy && state === "idle") tell(null, t("notify.waiting"));
       titleBusy = state === "busy";
     });
     // OSC 9 "message" (iTerm2); "9;4;…" is a progress report, not a message.
     const osc9 = xterm.parser.registerOscHandler(9, (data) => {
       if (/^\d+;/.test(data)) return false;
-      tell(null, data, "message");
+      tell(null, data);
       return true;
     });
     // OSC 777 "notify;title;body".
     const osc777 = xterm.parser.registerOscHandler(777, (data) => {
       const [cmd, title, ...body] = data.split(";");
       if (cmd !== "notify") return false;
-      tell(null, body.join(";") || title || t("notify.bell"), "message");
+      tell(null, body.join(";") || title || t("notify.bell"));
       return true;
     });
     const timer = setInterval(async () => {
+      lookForQuestion(xterm);
       const now = Date.now();
       if (!session || now - lastOutput < QUIET) return;
       // Whatever ran may have ended (or started) since: the name follows.
@@ -156,7 +187,7 @@
       burstNotified = true;
       const agent = agentIn(await ipc.terminalForeground(session).catch(() => null));
       // Claude Code with its title is told about above, when the title says it is done.
-      if (agent && !(titled && agent === CLAUDE)) tell(agent, t("notify.waiting"), "waiting");
+      if (agent && !(titled && agent === CLAUDE)) tell(agent, t("notify.waiting"));
     }, 2000);
     return () => {
       bell.dispose();
